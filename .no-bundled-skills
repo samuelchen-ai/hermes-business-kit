@@ -1,0 +1,4 @@
+# Hermes Business Kit ships only its own skills. This marker stops Hermes from
+# seeding its bundled skill catalog into this profile, so the assistant is not
+# distracted by ~45 unrelated skills. Delete it (or run `hermes skills opt-in`)
+# if you want the bundled catalog.

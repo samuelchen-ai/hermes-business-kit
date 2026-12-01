@@ -1,7 +1,7 @@
 ---
 name: docs-qa
 description: Load this first for ANY question about the company — policies, returns, refunds, shipping, warranty, products, prices, procedures. Locates the company documents folder, answers only from those files, and cites the source file.
-version: 0.1.0
+version: 0.1.1
 author: Samuel Chen
 license: MIT
 metadata:
@@ -27,37 +27,46 @@ Load this skill whenever someone asks about the company: policies (returns,
 refunds, shipping, warranty), products, prices, procedures, deadlines,
 contacts, or "what do our docs say about X".
 
-Do not use it for general-knowledge questions that have nothing to do with
-the company, or for requests to send or change something.
+If you are unsure whether a question is about the company, use this skill
+anyway: "how do I descale my kettle?" sounds general, but the company's own
+product FAQ answers it. Not for requests to send or change something.
 
 ## Quick Reference
 
 | Step | Tool | What to do |
 |------|------|------------|
 | Find the docs folder | — | `docs_qa.docs_path` from the skill config shown below this file; if empty, `${HERMES_SKILL_DIR}/../../examples/sample-docs` |
-| See what exists | `search_files` | List the files in the folder |
-| Find candidates | `search_files` | Search file contents for key terms, in every language the docs use |
-| Confirm | `read_file` | Read the relevant section before answering |
+| See what exists | `search_files` | List every file in that folder |
+| Read | `read_file` | Read each file that could hold the answer, in full |
 | Unclear question | `clarify` | Ask one short question |
 
 ## Procedure
 
 1. **Locate the documents folder.** Use the `docs_qa.docs_path` value from
    the skill config. If it is empty, use the bundled sample documents at
-   `${HERMES_SKILL_DIR}/../../examples/sample-docs` and mention once that
-   you are answering from sample documents for a fictional company.
+   `${HERMES_SKILL_DIR}/../../examples/sample-docs`. The documents are in
+   that folder, not in the current working directory — always pass that
+   folder's full path to the file tools.
 
-2. **List the files** in the folder so you know what is available and in
+2. **List the files** in that folder so you know what is available and in
    which languages.
 
-3. **Search across languages.** The question and the documents may be in
-   different languages. Search for the key terms in the question's language
-   and also in every other language you saw in the folder. For example, for
-   "How long is the warranty?" also search `保固`, `保修` and `維修`. File
-   names are a hint too.
+3. **Pick candidate files by topic, across languages.** The question and
+   the documents may be in different languages: an English question about
+   warranty may only be answered in a Chinese file (保固, 保修, 維修). Go by
+   what each file is about, not by the language of its name or content.
+   When in doubt, treat the file as a candidate.
 
-4. **Read before answering.** Open each candidate file and read the section
-   that applies. Never answer from a search snippet or a file name alone.
+4. **Read each candidate file in full with `read_file`.** These are short
+   documents; reading the whole file is cheaper and safer than searching
+   inside it. Never answer from a search snippet, a file name, or a line you
+   only saw in search results — numbers get mixed up that way. If the
+   folder has ten files or fewer and you are unsure, read them all.
+
+   Read them back to back without commentary. Do not write "next I'll read
+   X" and stop — a message that only announces a step ends your turn and
+   leaves the person with no answer. Keep calling tools until you can write
+   the final answer.
 
 5. **Answer from what you read.**
    - Reply in the language of the question, translating if the source is in
@@ -65,6 +74,9 @@ the company, or for requests to send or change something.
    - Lead with the direct answer, then the conditions and exceptions that
      the document attaches to it.
    - Keep exact numbers, dates, amounts and time limits as written.
+   - Do not add up, convert or derive figures the document does not state.
+     Give the parts as written ("3 business days, then 5, then 3–7 at the
+     bank"), not your own total.
 
 6. **Cite the source.** End with a `Source:` line listing every file the
    answer used, with the section heading when there is one:
@@ -76,14 +88,16 @@ the company, or for requests to send or change something.
    Use the file name exactly as it is on disk; do not translate it.
 
 7. **If the documents do not cover it, stop and hand off.** Once you have
-   listed the folder and searched the key terms in each language present,
-   you are done searching — do not keep rephrasing the search or re-reading
-   files. Send one short reply, once, with these three parts:
+   read the candidate files (or every file, in a small folder) and the
+   answer is not there, you are done — do not keep searching with new
+   keywords or re-reading files. Send one short reply, once, with these
+   three parts:
 
    - you could not find it in the company documents;
    - the closest related thing you did find, with its source (skip this if
      nothing is related);
-   - a suggestion to ask a human teammate.
+   - a suggestion to ask a human teammate — always include this line, it
+     is the part the person can act on.
 
    Example:
 
@@ -97,12 +111,14 @@ the company, or for requests to send or change something.
 
 - **Answering from general knowledge.** "Most companies offer 30 days" is
   not an answer. Only what the documents say counts.
-- **Searching in one language only.** An English question with no English
-  match is not "not found" until you have searched the other languages
-  present in the folder.
-- **Searching forever.** A handful of searches is enough for a small
-  folder. If the term is not there after one pass per language, the answer
-  is "not found" — say so and hand off.
+- **Deciding from the file name's language.** A Chinese file can answer an
+  English question and the other way round. Choose files by topic.
+- **Answering from search results.** A matching line is not the answer.
+  Read the file, then quote the number from the file.
+- **Looking in the wrong place.** If a listing or search returns nothing,
+  check that you passed the documents folder path, not the current folder.
+- **Searching forever.** Once the candidate files are read, more keyword
+  searches will not make the answer appear. Say "not found" and hand off.
 - **Partial coverage.** If the documents answer half the question, answer
   that half with its source and state clearly which part was not found.
 - **Conflicting documents.** If two files disagree, show both statements
@@ -120,5 +136,7 @@ Before sending an answer, check:
 - Every factual statement appears in a file you actually read this turn.
 - The answer ends with a `Source:` line naming real files in the folder.
 - Numbers, dates and conditions match the document exactly.
-- If nothing was found, the answer says so once, briefly, and suggests a
-  human teammate — it does not guess and does not repeat itself.
+- If nothing was found, the answer says so once, briefly, and ends by
+  suggesting a human teammate — it does not guess and does not repeat
+  itself.
+- The reply is a finished answer, not a note about what you will do next.
