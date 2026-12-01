@@ -21,6 +21,7 @@ A ready-to-install [Hermes profile distribution](https://hermes-agent.nousresear
 - 📚 **Answers from your own documents — with sources.** Every answer cites the file it came from.
 - 🙅 **Says "I don't know" instead of guessing**, and hands the question to a human.
 - ✋ **Asks for approval before acting.** Drafts messages or changes; nothing is sent until a person confirms.
+- 🧑‍💼 **Acts on your behalf — safely.** Uses your own permissions (e.g. granting document access), but every sensitive action waits for your approval and is logged. Requests from other people can never trigger it on their own.
 - 💬 **Lives in Slack** (Feishu / Lark also supported by Hermes).
 - 🌏 **Bilingual-ready** — ask in English, answer from Chinese documents (and vice versa).
 - 🔒 **Enterprise-grade self-hosting** — Docker deployment, network egress allowlist, secrets management, admin-locked settings (Managed Scope), one profile per department, health monitoring.
@@ -40,7 +41,7 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 - [ ] Assistant persona and rules (`SOUL.md`) — written and installs; behaviour not yet verified in a live chat
 - [ ] `docs-qa` skill — answers with sources — written and detected by Hermes; answers not yet verified with a model
 - [ ] Cross-language answers (English question, Chinese document) — [sample docs](examples/README.md) ready; not yet verified
-- [ ] `draft-and-approve` skill — human approval before actions
+- [ ] Access-request demo — someone asks for access → the owner approves → done with the owner's own permissions (Feishu / Slack OAuth) → audit log
 - [ ] Slack gateway setup guide
 - [ ] Enterprise deployment guide — Docker on a 2 GB VPS, egress allowlist, secrets management, Managed Scope, per-department profiles, Prometheus / Grafana monitoring
 - [ ] Evaluation: 30 test questions with published results
