@@ -1,0 +1,25 @@
+{
+  "owner": {
+    "slack_user_id": "U0000000000"
+  },
+  "code_ttl_minutes": 60,
+  "max_code_attempts": 3,
+  "resources": {
+    "demo-dry-run": {
+      "description": "Demo resource - approving it only writes to the audit log",
+      "allowed_requesters": ["U0000000001", "U0000000002"],
+      "action": {
+        "type": "dry_run"
+      }
+    },
+    "finance-reports-channel": {
+      "description": "Invite to the private #finance-reports channel",
+      "allowed_requesters": ["U0000000001"],
+      "action": {
+        "type": "slack_channel_invite",
+        "channel": "C0000000000",
+        "token_env": "SLACK_OWNER_USER_TOKEN"
+      }
+    }
+  }
+}
