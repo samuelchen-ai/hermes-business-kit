@@ -39,8 +39,9 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 - [x] Repository & distribution manifest
 - [x] Installs with `hermes profile install` — tested from a local directory on Hermes v0.23.5 (macOS): manifest accepted, `SOUL.md` in place, `docs-qa` listed as enabled, sample docs copied, alias created, clean delete
 - [ ] Assistant persona and rules (`SOUL.md`) — docs-only answers, source citations and "not found → ask a teammate" verified in live chats; the approve-before-acting rule is not yet tested
-- [x] `docs-qa` skill — answers with sources — the five [sample questions](examples/README.md) pass on Hermes v0.23.5 with `qwen-plus` (each run once or twice, so this is a smoke test, not an evaluation)
-- [x] Cross-language answers — English question answered from the Chinese-only warranty file, and a Traditional Chinese question answered from an English file, both with the source cited
+- [x] `docs-qa` skill — answers with sources — verified with a 10-question [quick check](examples/quick-check.md) on Hermes v0.23.5 with `qwen-plus`: every question passed on its latest run, after three rounds of fixes (failures are recorded in that file; it is a smoke test, not an evaluation)
+- [x] Cross-language answers — English questions answered from the Chinese-only warranty file, and a Traditional Chinese question answered from an English file, each with the source cited
+- [x] Least-privilege `config.yaml` — only `file`, `skills`, `clarify`, `todo` enabled (checked with `hermes tools list`); no terminal, code execution, web or browser; Hermes' bundled skills kept out of the profile
 - [ ] Access-request demo — someone asks for access → the owner approves → done with the owner's own permissions (Feishu / Slack OAuth) → audit log
 - [ ] Slack gateway setup guide
 - [ ] Enterprise deployment guide — Docker on a 2 GB VPS, egress allowlist, secrets management, Managed Scope, per-department profiles, Prometheus / Grafana monitoring
