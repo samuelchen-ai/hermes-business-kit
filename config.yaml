@@ -1,0 +1,44 @@
+# Hermes Business Kit — profile defaults (least privilege).
+#
+# This file ships with the distribution. `hermes profile update` keeps your
+# local copy unless you pass --force-config, so it is safe to tune.
+# Anything not set here falls back to Hermes' built-in defaults.
+
+# -----------------------------------------------------------------------------
+# Model
+# -----------------------------------------------------------------------------
+# No model is shipped: pick your own provider and model after installing.
+#
+#   hermes -p <profile> setup
+#
+# or set them directly, for example:
+#
+#   hermes -p <profile> config set model.provider openrouter
+#   hermes -p <profile> config set model.default <provider/model>
+#
+# Requirements: Hermes needs a model with at least a 64K context window and
+# reliable tool calling. API keys go in the profile's own .env, never here.
+
+# -----------------------------------------------------------------------------
+# Tools: only what a documents assistant needs
+# -----------------------------------------------------------------------------
+# file     read and search the company documents
+# skills   load the bundled skills (docs-qa)
+# clarify  ask the person a question when a request is ambiguous
+# todo     keep track of steps within one conversation
+#
+# Deliberately NOT enabled: terminal, code_execution, web, browser,
+# computer_use, delegation, cronjob, memory, image_gen, tts.
+# The assistant cannot run commands, browse, or call out to the internet.
+platform_toolsets:
+  cli: [file, skills, clarify, todo]
+  slack: [file, skills, clarify, todo]
+
+# -----------------------------------------------------------------------------
+# Approvals: a person confirms anything dangerous; unattended runs are denied
+# -----------------------------------------------------------------------------
+approvals:
+  mode: manual              # always ask; never auto-approve
+  cron_mode: deny           # scheduled jobs cannot approve themselves
+  single_query_mode: deny   # one-shot `chat -q` runs cannot approve themselves
+  unattended_mode: deny     # webhook / API sessions cannot approve themselves
