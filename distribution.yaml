@@ -1,0 +1,16 @@
+name: hermes-business-kit
+version: 0.1.0
+description: "A business assistant for teams: answers from your own docs with sources, and asks for approval before taking actions."
+author: "Samuel Chen"
+license: "MIT"
+# hermes_requires: ">=X.Y.Z"   # TODO: pin to the Hermes version this kit is tested against
+
+env_requires:
+  - name: SLACK_BOT_TOKEN
+    description: "Slack bot token (xoxb-...) - needed only for the Slack gateway"
+    required: false
+    default: ""
+  - name: SLACK_APP_TOKEN
+    description: "Slack app-level token (xapp-...) for Socket Mode - needed only for the Slack gateway"
+    required: false
+    default: ""

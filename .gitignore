@@ -1,0 +1,54 @@
+# --- Credentials (never commit) ---
+auth.json
+.env
+.env.*
+!.env.example
+.env.EXAMPLE
+
+# --- Hermes runtime state ---
+state.db
+state.db-shm
+state.db-wal
+gateway.pid
+processes.json
+
+# --- User data ---
+memories/
+sessions/
+logs/
+plans/
+workspace/
+home/
+
+# --- Caches & artifacts ---
+image_cache/
+audio_cache/
+document_cache/
+browser_screenshots/
+cache/
+*_cache/
+
+# --- Infrastructure ---
+hermes-agent/
+.worktrees/
+profiles/
+bin/
+node_modules/
+
+# --- Local overrides, checkpoints, backups ---
+local/
+checkpoints/
+sandboxes/
+backups/
+
+# --- Cron: only the job definitions are versioned ---
+cron/*
+!cron/jobs.json
+
+# --- Skills: ignore hidden entries at the skills root ---
+skills/.*
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
