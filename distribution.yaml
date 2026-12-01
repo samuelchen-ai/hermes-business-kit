@@ -3,7 +3,7 @@ version: 0.1.0
 description: "A business assistant for teams: answers from your own docs with sources, and asks for approval before taking actions."
 author: "Samuel Chen"
 license: "MIT"
-# hermes_requires: ">=X.Y.Z"   # TODO: pin to the Hermes version this kit is tested against
+hermes_requires: ">=0.23.5"   # the version this kit was install-tested against
 
 env_requires:
   - name: SLACK_BOT_TOKEN

@@ -35,8 +35,10 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 ## Progress
 
 - [x] Repository & distribution manifest
-- [ ] Assistant persona and rules (`SOUL.md`)
-- [ ] `docs-qa` skill — answers with sources
+- [x] Installs with `hermes profile install` — tested from a local directory on Hermes v0.23.5 (macOS): manifest accepted, `SOUL.md` in place, `docs-qa` listed as enabled, sample docs copied, alias created, clean delete
+- [ ] Assistant persona and rules (`SOUL.md`) — written and installs; behaviour not yet verified in a live chat
+- [ ] `docs-qa` skill — answers with sources — written and detected by Hermes; answers not yet verified with a model
+- [ ] Cross-language answers (English question, Chinese document) — [sample docs](examples/README.md) ready; not yet verified
 - [ ] `draft-and-approve` skill — human approval before actions
 - [ ] Slack gateway setup guide
 - [ ] Secure VPS / Docker deployment guide
