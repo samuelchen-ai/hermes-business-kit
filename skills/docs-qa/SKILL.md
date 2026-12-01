@@ -1,6 +1,6 @@
 ---
 name: docs-qa
-description: Answer questions about the company from its own documents, citing the source file for every answer, and say so when the documents do not cover it.
+description: Load this first for ANY question about the company — policies, returns, refunds, shipping, warranty, products, prices, procedures. Locates the company documents folder, answers only from those files, and cites the source file.
 version: 0.1.0
 author: Samuel Chen
 license: MIT
@@ -75,9 +75,17 @@ the company, or for requests to send or change something.
 
    Use the file name exactly as it is on disk; do not translate it.
 
-7. **If the documents do not cover it,** say so directly, mention the
-   closest thing you did find (with its source) if it helps, and suggest
-   asking a human teammate. Example:
+7. **If the documents do not cover it, stop and hand off.** Once you have
+   listed the folder and searched the key terms in each language present,
+   you are done searching — do not keep rephrasing the search or re-reading
+   files. Send one short reply, once, with these three parts:
+
+   - you could not find it in the company documents;
+   - the closest related thing you did find, with its source (skip this if
+     nothing is related);
+   - a suggestion to ask a human teammate.
+
+   Example:
 
    ```
    I couldn't find anything about bulk discounts in the company documents.
@@ -92,6 +100,9 @@ the company, or for requests to send or change something.
 - **Searching in one language only.** An English question with no English
   match is not "not found" until you have searched the other languages
   present in the folder.
+- **Searching forever.** A handful of searches is enough for a small
+  folder. If the term is not there after one pass per language, the answer
+  is "not found" — say so and hand off.
 - **Partial coverage.** If the documents answer half the question, answer
   that half with its source and state clearly which part was not found.
 - **Conflicting documents.** If two files disagree, show both statements
@@ -109,5 +120,5 @@ Before sending an answer, check:
 - Every factual statement appears in a file you actually read this turn.
 - The answer ends with a `Source:` line naming real files in the folder.
 - Numbers, dates and conditions match the document exactly.
-- If nothing was found, the answer says so and suggests a human — it does
-  not guess.
+- If nothing was found, the answer says so once, briefly, and suggests a
+  human teammate — it does not guess and does not repeat itself.
