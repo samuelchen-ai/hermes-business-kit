@@ -37,7 +37,7 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 ## Progress
 
 - [x] Repository & distribution manifest
-- [x] Installs with `hermes profile install` — tested from a local directory on Hermes v0.23.5 (macOS): manifest accepted, `SOUL.md` in place, `docs-qa` listed as enabled, sample docs copied, alias created, clean delete
+- [x] Installs with `hermes profile install` — tested from this GitHub repo and from a local directory on Hermes v0.23.5 (macOS): manifest accepted, `SOUL.md` and `config.yaml` in place, `docs-qa` is the only skill, sample docs copied, `.env.EXAMPLE` generated, alias created, no `.git` or secrets copied, clean delete
 - [ ] Assistant persona and rules (`SOUL.md`) — docs-only answers, source citations and "not found → ask a teammate" verified in live chats; the approve-before-acting rule is not yet tested
 - [x] `docs-qa` skill — answers with sources — verified with a 10-question [quick check](examples/quick-check.md) on Hermes v0.23.5 with `qwen-plus`: every question passed on its latest run, after three rounds of fixes (failures are recorded in that file; it is a smoke test, not an evaluation)
 - [x] Cross-language answers — English questions answered from the Chinese-only warranty file, and a Traditional Chinese question answered from an English file, each with the source cited
