@@ -14,3 +14,7 @@ env_requires:
     description: "Slack app-level token (xapp-...) for Socket Mode - needed only for the Slack gateway"
     required: false
     default: ""
+  - name: SLACK_ALLOWED_USERS
+    description: "Comma-separated Slack member IDs (U...) allowed to talk to the assistant - needed only for the Slack gateway"
+    required: false
+    default: ""
