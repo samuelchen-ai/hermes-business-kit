@@ -36,3 +36,22 @@ A question passes only if **every** item in its "Pass when" column holds.
 - The `docs-qa` skill was loaded before any search.
 - No fact appears that is not in the cited file.
 - The answer is given once, without repeating itself.
+
+## Results
+
+Run on 2026-12-02 with Hermes v0.23.5 and `qwen-plus` (Alibaba DashScope),
+tools limited to `file`, `skills`, `clarify`, `todo` by the shipped
+`config.yaml`. Each run is one `hermes chat -q` call per question.
+
+| Round | Passed | What failed | Change made afterwards |
+|-------|--------|-------------|------------------------|
+| 1 | 7 / 10 | #3 answered from general knowledge without loading the skill; #8 searched the wrong folder and said "not found"; #10 gave a wrong refund figure taken from a search snippet | Ship `.no-bundled-skills` so `docs-qa` is the only skill; skill now reads whole files instead of answering from search hits |
+| 2 | 8 / 10 | #6 and #7 searched before loading the skill and found nothing (#10 passed but added up its own, wrong, total) | "Load `docs-qa` first" moved to the top of `SOUL.md`; derived totals forbidden |
+| 3 | 7 / 10 | Skill loaded first in all 10. #5 and #6 stopped after writing "now I'll read…" with no answer; #7 did not suggest a teammate | Skill tells the agent not to end on an announcement and to always include the hand-off line |
+| 4–5 | 6 / 6 | Only #5, #6, #7 re-run, twice each; all passed | — |
+
+Read this as: every question passed on its most recent run, but there has
+not been a single clean 10 / 10 round on the final files, and #1–#4 and
+#8–#10 were not re-run after the last skill change. Not-found answers pass
+but are wordier than they should be. A weaker or different model may behave
+differently — re-run this check when you change the model.
