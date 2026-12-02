@@ -15,12 +15,13 @@ Hermes profile "sales" ───┘     │
                                 └─ Prometheus metrics
 ```
 
-> **Status: built and tested against a fake provider; not yet run against a
-> real one.** 21 automated tests pass, including the race detector, with no
-> API key and no network. It has **not** been connected to a real model
-> provider or to a running Hermes, and the Docker image has not been built.
-> Treat the Hermes configuration below as following the documentation, not as
-> something that has been observed working.
+> **Status: run locally against a real provider and a real Hermes profile;
+> not yet deployed.** 22 automated tests pass with no API key and no network.
+> On 2026-12-02 the built binary was put between a Hermes v0.23.5 profile
+> and a real provider (DashScope, `qwen-plus`) for 16 calls; see
+> [What was tested for real](#what-was-tested-for-real). The Docker image has
+> not been built, the dashboard has not been loaded into Grafana, and it has
+> not run for longer than a few minutes or under concurrent load.
 
 ## What it does
 
@@ -110,6 +111,33 @@ another container on the `internal` network, use
 `NO_PROXY`, and give the proxy (not Hermes) the route to the egress proxy.
 That wiring is not included yet.
 
+## What was tested for real
+
+2026-12-02, on a Mac, the built binary in front of DashScope with `qwen-plus`,
+and the kit's `docs-qa` profile pointed at it with the configuration above.
+16 calls, 15 of them streaming.
+
+| Check | Result |
+|-------|--------|
+| A plain request and a streaming request with `curl` | Both answered; the stream arrived complete, ending in `[DONE]` |
+| Redaction, end to end | Asked the model to repeat a sentence containing an email address; it repeated `[REDACTED_EMAIL]`, so the address never reached it |
+| Hermes through the proxy | The assistant loaded its skill, read documents with tool calls and answered correctly with a `Source:` line. Tool calling and streaming work unchanged |
+| Token usage on streams | Reported by the provider on all 15 streams; nothing had to be estimated |
+| Audit log | One line per call with tokens and cost; no question or answer text in the file |
+| Budget refusal as seen in Hermes | Hermes showed the proxy's message word for word ("Department "eval" has used its monthly budget of $0.04…"), marked it not retryable and did not retry. One refused call, nothing sent to the provider |
+| The profile's own provider key | Not used: the profile was configured with the department key only |
+
+One real problem found and fixed: **redaction also applies to the documents
+the assistant reads**, because tool results travel in the same request. The
+sample return policy says "email returns@…", and through the proxy the
+assistant answered "email [REDACTED_EMAIL]". `redaction.email_allow_domains`
+was added for this; with the company's own domain listed, the support
+address came through and a customer's address in the same question was still
+masked.
+
+The price used for `qwen-plus` in that run was a placeholder, so the dollar
+figures were not checked against a real invoice.
+
 ## Configuration
 
 | Field | Meaning |
@@ -123,6 +151,7 @@ That wiring is not included yet.
 | `pricing.models` | Dollars per million input and output tokens, per model |
 | `pricing.default` | Price used for any model not listed. Required, and must be positive, so an unlisted model is never free. Set it at least as high as your most expensive model |
 | `redaction.enabled`, `.emails`, `.secrets` | Switches |
+| `redaction.email_allow_domains` | Domains whose addresses are **not** masked, subdomains included. Put your own domain here: the documents the assistant reads pass through the proxy too, and without this it answers "email [REDACTED_EMAIL]" instead of your support address |
 | `redaction.custom` | Your own patterns: `{"employee_id": "\\bEMP-\\d{6}\\b"}` becomes `[REDACTED_EMPLOYEE_ID]` |
 | `audit.path` | Audit log file (JSON lines, mode 600) |
 | `audit.log_content` | Also write the request messages, after redaction. Off by default |
@@ -220,7 +249,7 @@ run yet.**
 go test -race -cover ./...
 ```
 
-21 tests, about 85% statement coverage. The integration tests start the proxy
+22 tests, about 85% statement coverage. The integration tests start the proxy
 and a fake provider in-process and check, among other things, that:
 
 - the provider key replaces the department key and never reaches the client;

@@ -41,6 +41,26 @@ func TestRedactorPatterns(t *testing.T) {
 	}
 }
 
+func TestEmailAllowDomainsKeepsYourOwnAddresses(t *testing.T) {
+	r := NewRedactor(RedactionConfig{Enabled: true, Emails: true, EmailAllowDomains: []string{"Kettleandkiln.example", "@partner.example"}})
+	counts := map[string]int{}
+	in := "Write to returns@kettleandkiln.example or help@eu.kettleandkiln.example or bob@partner.example; customer is jane@gmail.example, and evil@notkettleandkiln.example"
+	out := r.Text(in, counts)
+	for _, kept := range []string{"returns@kettleandkiln.example", "help@eu.kettleandkiln.example", "bob@partner.example"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("%s was redacted although its domain is allowed: %s", kept, out)
+		}
+	}
+	for _, gone := range []string{"jane@gmail.example", "evil@notkettleandkiln.example"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("%s was kept: %s", gone, out)
+		}
+	}
+	if counts["email"] != 2 {
+		t.Errorf("counted %d redactions, want 2", counts["email"])
+	}
+}
+
 func TestRedactorDisabledDoesNothing(t *testing.T) {
 	r := NewRedactor(RedactionConfig{Enabled: false, Emails: true, Secrets: true})
 	counts := map[string]int{}

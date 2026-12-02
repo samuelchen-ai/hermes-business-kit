@@ -18,6 +18,7 @@
   "redaction": {
     "enabled": true,
     "emails": true,
+    "email_allow_domains": ["yourcompany.example"],
     "secrets": true,
     "custom": {}
   },

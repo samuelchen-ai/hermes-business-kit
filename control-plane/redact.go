@@ -16,6 +16,7 @@ type redactRule struct {
 	kind string // counted and logged under this name
 	re   *regexp.Regexp
 	repl string
+	keep func(match string) bool // when set and true, the match is left as it is
 }
 
 var (
@@ -44,11 +45,27 @@ func NewRedactor(cfg RedactionConfig) *Redactor {
 	}
 	if cfg.Secrets {
 		for _, re := range secretREs {
-			r.rules = append(r.rules, redactRule{"secret", re, "[REDACTED_SECRET]"})
+			r.rules = append(r.rules, redactRule{kind: "secret", re: re, repl: "[REDACTED_SECRET]"})
 		}
 	}
 	if cfg.Emails {
-		r.rules = append(r.rules, redactRule{"email", emailRE, "[REDACTED_EMAIL]"})
+		var allowed []string
+		for _, d := range cfg.EmailAllowDomains {
+			if d = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(d), "@")); d != "" {
+				allowed = append(allowed, d)
+			}
+		}
+		keep := func(address string) bool {
+			at := strings.LastIndex(address, "@")
+			domain := strings.ToLower(address[at+1:])
+			for _, d := range allowed {
+				if domain == d || strings.HasSuffix(domain, "."+d) {
+					return true
+				}
+			}
+			return false
+		}
+		r.rules = append(r.rules, redactRule{kind: "email", re: emailRE, repl: "[REDACTED_EMAIL]", keep: keep})
 	}
 	names := make([]string, 0, len(cfg.Custom))
 	for name := range cfg.Custom {
@@ -57,7 +74,7 @@ func NewRedactor(cfg RedactionConfig) *Redactor {
 	sort.Strings(names)
 	for _, name := range names {
 		kind := strings.ToLower(name)
-		r.rules = append(r.rules, redactRule{kind, regexp.MustCompile(cfg.Custom[name]), "[REDACTED_" + strings.ToUpper(name) + "]"})
+		r.rules = append(r.rules, redactRule{kind: kind, re: regexp.MustCompile(cfg.Custom[name]), repl: "[REDACTED_" + strings.ToUpper(name) + "]"})
 	}
 	return r
 }
@@ -65,7 +82,10 @@ func NewRedactor(cfg RedactionConfig) *Redactor {
 // Text redacts one string and adds what it replaced to counts.
 func (r *Redactor) Text(s string, counts map[string]int) string {
 	for _, rule := range r.rules {
-		s = rule.re.ReplaceAllStringFunc(s, func(string) string {
+		s = rule.re.ReplaceAllStringFunc(s, func(match string) string {
+			if rule.keep != nil && rule.keep(match) {
+				return match
+			}
 			counts[rule.kind]++
 			return rule.repl
 		})

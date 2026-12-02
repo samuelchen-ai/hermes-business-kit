@@ -54,12 +54,12 @@ A small OpenAI-compatible proxy written in Go ([`control-plane/`](control-plane)
 sitting between Hermes and the model provider. Hermes points to it with one
 config change. Go standard library only; one static binary.
 
-- [x] OpenAI-compatible `/v1/chat/completions` proxy, with and without streaming — tested against a fake provider
-- [x] A key and a monthly budget per department — a department over its limit is refused with a clear error before anything is sent, and other departments keep working; spend survives a restart
+- [x] OpenAI-compatible `/v1/chat/completions` proxy, with and without streaming — a real Hermes profile answered through it with tool calls and streaming intact
+- [x] A key and a monthly budget per department — a department over its limit is refused before anything is sent, and other departments keep working; spend survives a restart. Hermes shows the refusal message word for word and does not retry
 - [x] Audit log of every model call — department, time, model, tokens, estimated cost; no prompt or reply text unless switched on
-- [x] Emails and common credential formats masked before a prompt leaves, with custom patterns
+- [x] Emails and common credential formats masked before a prompt leaves, with custom patterns and an allow-list for your own domain — confirmed end to end: the model only ever saw `[REDACTED_EMAIL]`
 - [x] Prometheus metrics and a [Grafana dashboard](control-plane/grafana-dashboard.json) — metrics are tested; the dashboard has not been loaded into Grafana yet
-- [ ] Run against a real model provider and a real Hermes profile — not done yet. Everything above is verified by 21 automated tests (race detector on, about 85% coverage) and one manual run of the built binary against a local fake provider, with no API key
+- [x] Run against a real model provider and a real Hermes profile — [16 calls on one machine](control-plane/README.md#what-was-tested-for-real), plus 22 automated tests against a fake provider (race detector on, about 85% coverage). Not yet tested under concurrent load or for more than a few minutes
 - [ ] Docker image — `Dockerfile` written, not built
 - [ ] Wired into the [`deploy/`](deploy) Compose stack
 

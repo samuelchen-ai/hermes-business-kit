@@ -58,7 +58,11 @@ type PricingConfig struct {
 type RedactionConfig struct {
 	Enabled bool `json:"enabled"`
 	Emails  bool `json:"emails"`
-	Secrets bool `json:"secrets"`
+	// EmailAllowDomains lists domains whose addresses are left alone, typically
+	// your own: the assistant has to be able to tell people to write to
+	// support@yourcompany.com. Subdomains are included.
+	EmailAllowDomains []string `json:"email_allow_domains"`
+	Secrets           bool     `json:"secrets"`
 	// Custom patterns: name -> regular expression. Matches become [REDACTED_<NAME>].
 	Custom map[string]string `json:"custom"`
 }
