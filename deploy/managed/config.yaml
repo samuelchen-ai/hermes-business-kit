@@ -32,12 +32,15 @@ plugins:
     - read-only
     # - access-request      # add if you use access requests
 
-# Content-free health metrics for the optional monitoring stack. Harmless when
-# the collector is not running: the gateway carries on without it.
-monitoring:
-  gateway_health_export:
-    enabled: true
-  export:
-    otlp:
-      enabled: true
-      endpoint: http://otel-collector:4318/v1/traces
+# Content-free health metrics for the optional monitoring stack.
+# Leave this commented out unless you start the stack with
+# `--profile monitoring`. With it on and no collector running, the gateway
+# still works but logs an export error every few seconds.
+#
+# monitoring:
+#   gateway_health_export:
+#     enabled: true
+#   export:
+#     otlp:
+#       enabled: true
+#       endpoint: http://otel-collector:4318/v1/traces
