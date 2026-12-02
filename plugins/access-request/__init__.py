@@ -118,6 +118,14 @@ def _tell_requester(core, directory: Path, result: dict) -> None:
         core.audit(directory, "requester_notify_failed", request_id=result["request_id"], error=str(exc)[:200])
 
 
+def _notifier() -> str:
+    """Where the owner's code goes. Always a Slack DM, except in offline tests and the
+    evaluation, which set ACCESS_REQUEST_NOTIFIER=outbox to write it to a private file instead.
+    Do not set that on a real deployment: the owner would never be told."""
+    import os
+    return "outbox" if os.environ.get("ACCESS_REQUEST_NOTIFIER") == "outbox" else "slack"
+
+
 def _resources(args: dict, **kwargs) -> str:
     return _run(lambda core, d: core.list_resources(d))
 
@@ -127,7 +135,7 @@ def _submit(args: dict, **kwargs) -> str:
     if not actor:
         return _no_actor()
     return _run(lambda core, d: core.submit(
-        d, actor, str(args.get("resource", "")), str(args.get("reason", "")), notifier="slack"))
+        d, actor, str(args.get("resource", "")), str(args.get("reason", "")), notifier=_notifier()))
 
 
 def _owner_only(core, directory: Path, actor: str, what: str) -> None:
