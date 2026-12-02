@@ -167,9 +167,14 @@ class PluginTest(unittest.TestCase):
     def test_typed_approval_from_anyone_else_is_not_a_decision(self):
         sub = self.call("access_request_submit", ALICE, resource="demo")
         code = self.code_sent_to_owner()
-        for sender in (ALICE, MALLORY, ""):
+        reply, result = self.decide(ALICE, f"approve {sub['request_id']} {code}")   # a known requester
+        self.assertIsNone(result)
+        self.assertIn("Only the owner", reply)
+        for sender in (MALLORY, ""):                                               # not known at all
             self.assertIsNone(self.decide(sender, f"approve {sub['request_id']} {code}"))
         self.assertNotIn("grant_executed", self.audit_events())
+        self.assertIn("owner_action_refused", self.audit_events())
+        self.assertEqual(self.call("access_request_pending", OWNER)["requests"][0]["status"], "pending")
 
     def test_typed_wrong_code_and_deny(self):
         sub = self.call("access_request_submit", ALICE, resource="demo")

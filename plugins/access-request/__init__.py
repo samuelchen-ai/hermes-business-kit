@@ -200,7 +200,15 @@ def decide_from_text(directory: Path, sender: str, text: str):
     except Exception:
         return None                      # not set up for this profile: leave the message alone
     if not sender or sender != owner:
-        return None                      # normal handling; the tools refuse non-owners
+        core.audit(directory, "owner_action_refused", actor=str(sender)[:40],
+                   action=f"typed:{match.group(1).lower()}", request_id=match.group(2).lower())
+        policy = core.load_policy(directory)
+        known = any(sender in res["allowed_requesters"] or "*" in res["allowed_requesters"]
+                    for res in policy["resources"].values())
+        if sender and known:
+            # Answer here so the model never treats a non-owner's "approve" as a task to complete.
+            return "Only the owner can approve or decline access requests. Nothing was changed.", None
+        return None                      # unknown sender: leave it to the gateway's own allowlist
     decision, request_id, code = match.group(1).lower(), match.group(2).lower(), (match.group(3) or "").upper()
     try:
         if decision == "approve":
