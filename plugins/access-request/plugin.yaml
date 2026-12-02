@@ -1,0 +1,8 @@
+name: access-request
+version: "0.1.0"
+description: Access requests that only the owner can approve - narrow tools, no shell
+provides_tools:
+  - access_request_resources
+  - access_request_submit
+  - access_request_pending
+  - access_request_decide

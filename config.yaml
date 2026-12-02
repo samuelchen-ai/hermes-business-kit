@@ -35,6 +35,21 @@ platform_toolsets:
   slack: [file, skills, clarify, todo]
 
 # -----------------------------------------------------------------------------
+# Optional: access requests (off by default)
+# -----------------------------------------------------------------------------
+# Adds four narrow tools (list resources, submit, list pending, decide). It
+# does NOT need the terminal: the assistant still cannot run commands.
+# To turn it on:
+#   1. copy skills/access-request/policy.example.json to
+#      local/access-request/policy.json in this profile and edit it
+#   2. add `access_request` to the slack list above
+#   3. uncomment:
+#
+# plugins:
+#   enabled:
+#     - access-request
+
+# -----------------------------------------------------------------------------
 # Approvals: a person confirms anything dangerous; unattended runs are denied
 # -----------------------------------------------------------------------------
 approvals:

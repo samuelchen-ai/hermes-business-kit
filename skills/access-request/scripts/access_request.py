@@ -184,6 +184,15 @@ def _owner_message(req: dict[str, Any], resource: dict[str, Any], code: str) -> 
     )
 
 
+def _env_secret(name: str) -> str:
+    return os.environ.get(name, "")
+
+
+# How tokens are looked up. The Hermes plugin replaces this with the profile's
+# own secret store, so tokens never have to be in the process environment.
+SECRET_LOOKUP: Callable[[str], str] = _env_secret
+
+
 def notify_outbox(directory: Path, policy: dict, req: dict, resource: dict, code: str) -> None:
     """Write the message to a private file. For tests and dry runs."""
     _write_private(directory / "outbox" / f"{req['id']}.txt", _owner_message(req, resource, code))
@@ -191,9 +200,9 @@ def notify_outbox(directory: Path, policy: dict, req: dict, resource: dict, code
 
 def notify_slack(directory: Path, policy: dict, req: dict, resource: dict, code: str) -> None:
     """DM the owner with the bot token. The assistant never sees this message."""
-    token = os.environ.get("SLACK_BOT_TOKEN", "")
+    token = SECRET_LOOKUP("SLACK_BOT_TOKEN") or ""
     if not token:
-        raise RuntimeError("SLACK_BOT_TOKEN is not set for this process.")
+        raise RuntimeError("SLACK_BOT_TOKEN is not set.")
     _slack_api(token, "chat.postMessage", {
         "channel": policy["owner"]["slack_user_id"],
         "text": _owner_message(req, resource, code),
@@ -230,9 +239,9 @@ def execute_dry_run(action: dict[str, Any], req: dict[str, Any]) -> str:
 def execute_slack_channel_invite(action: dict[str, Any], req: dict[str, Any]) -> str:
     """Invite the requester to a channel using the OWNER's own Slack user token."""
     env_name = action.get("token_env", "SLACK_OWNER_USER_TOKEN")
-    token = os.environ.get(env_name, "")
+    token = SECRET_LOOKUP(env_name) or ""
     if not token:
-        raise RuntimeError(f"{env_name} is not set for this process.")
+        raise RuntimeError(f"{env_name} is not set.")
     _slack_api(token, "conversations.invite", {"channel": action["channel"], "users": req["requester"]})
     return f"invited {req['requester']} to {action['channel']}"
 
