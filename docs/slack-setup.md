@@ -167,16 +167,40 @@ The shipped `config.yaml` already limits Slack to the `file`, `skills`,
 
 ## Step 7 — Start the gateway
 
+Hermes runs **one gateway per machine**, started from the default profile. It
+serves every installed profile, each with its own tokens and allowlist, so you
+do not start a gateway for this profile specifically. (On Hermes v0.23.5,
+`hermes -p hermes-business-kit gateway run` refuses with "does not get a
+gateway of its own".)
+
 Run it in the foreground first, so you can see errors:
 
 ```bash
-hermes -p hermes-business-kit gateway run
+hermes gateway run -v
 ```
 
-Once it works, install it as a background service:
+A working start prints these lines:
+
+```
+[Slack] Authenticated as @business_assistant in workspace <your workspace>
+[Slack] Socket Mode connected (1 workspace(s))
+✓ slack connected (profile: hermes-business-kit)
+```
+
+With the reduced manifest you will also see one warning that group DMs will
+not work because `mpim:history` is missing. That is expected (see Step 1).
+
+Once it works, stop it (Ctrl+C) and install it as a background service:
 
 ```bash
-hermes -p hermes-business-kit gateway install
+hermes gateway install
+```
+
+After changing this profile's Slack settings or tokens, reconnect just this
+profile without touching the others:
+
+```bash
+hermes -p hermes-business-kit gateway restart
 ```
 
 ## Step 8 — Invite the bot and try it
