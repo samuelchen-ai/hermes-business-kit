@@ -59,6 +59,39 @@ requester ◀── "your request was approved" ◀─────────�
 `local/` is never overwritten by `hermes profile update`, so the policy and
 the audit log survive upgrades.
 
+## A real grant: inviting someone to a channel as the owner
+
+> Not yet verified. The scope names below are from Slack's
+> [`conversations.invite`](https://docs.slack.dev/reference/methods/conversations.invite)
+> reference; the flow itself has not been run.
+
+The `slack_channel_invite` action calls `conversations.invite` with the
+**owner's own user token**, so the invite is made by the owner, with the
+owner's permissions, and shows up in Slack as the owner's action. The bot
+token is not used and needs no extra scope.
+
+1. Add one user scope to the Slack app, the narrowest that covers the
+   channel type: `groups:write.invites` for a private channel, or
+   `channels:write.invites` for a public one. In the app manifest that is
+   `oauth_config.scopes.user`.
+2. Reinstall the app. Slack shows the owner a consent screen for the new
+   scope and issues a **User OAuth Token** (`xoxp-…`).
+3. The owner stores it in the profile's `.env` as `SLACK_OWNER_USER_TOKEN`
+   (or the name set in the policy's `token_env`).
+4. In `policy.json`, give the resource an action like
+   `{"type": "slack_channel_invite", "channel": "C…"}`.
+
+Limits to know:
+
+- The owner must be a member of the channel, or Slack answers
+  `not_in_channel`.
+- The requester must be a different person from the owner: Slack refuses
+  `cant_invite_self`. A one-person workspace cannot show this.
+- If the requester is already in the channel Slack answers
+  `already_in_channel`; the request ends as `failed` and is logged.
+- The user token can invite to any channel of that type the owner is in.
+  The policy file, not the token, is what limits which channels are used.
+
 ## Tests
 
 ```bash
