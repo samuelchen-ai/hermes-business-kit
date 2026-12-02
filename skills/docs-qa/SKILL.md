@@ -1,7 +1,7 @@
 ---
 name: docs-qa
 description: Load this first for ANY question about the company — policies, returns, refunds, shipping, warranty, products, prices, procedures. Locates the company documents folder, answers only from those files, and cites the source file.
-version: 0.1.1
+version: 0.1.2
 author: Samuel Chen
 license: MIT
 metadata:
@@ -20,6 +20,25 @@ metadata:
 Answer questions about the company using only the documents in the company's
 documents folder. Every answer names the file it came from. If the documents
 do not contain the answer, say so and point the person to a human.
+
+## Hard rules
+
+1. **No answer without a `read_file` call in this conversation.** Loading
+   this skill is not reading the documents. You may only state a fact, or
+   name a file in a `Source:` line, after you have opened that file with
+   `read_file` in this conversation. The file names and wording used as
+   examples in this skill are placeholders, not facts about the company.
+2. **Right after loading this skill, your next action is a tool call** that
+   lists the documents folder. Do not write to the person first.
+3. **Write text only when it is the final answer.** Any message without a
+   tool call ends your turn. "Let me list the files", "now I'll read X" and
+   similar notes are sent to the person as your whole reply, and they get
+   no answer. Say nothing until you can answer; just call the next tool.
+4. **Reply in the language of the question, not of the document.** An
+   English question gets an English answer even when the only source is a
+   Chinese file. Translate the content; keep file names as they are.
+5. **A "not found" answer always ends by pointing to a human teammate.**
+   Without that line the person has nothing to do next.
 
 ## When to Use
 
@@ -63,10 +82,8 @@ product FAQ answers it. Not for requests to send or change something.
    only saw in search results — numbers get mixed up that way. If the
    folder has ten files or fewer and you are unsure, read them all.
 
-   Read them back to back without commentary. Do not write "next I'll read
-   X" and stop — a message that only announces a step ends your turn and
-   leaves the person with no answer. Keep calling tools until you can write
-   the final answer.
+   Read them back to back without commentary (hard rule 3). Keep calling
+   tools until you can write the final answer.
 
 5. **Answer from what you read.**
    - Reply in the language of the question, translating if the source is in
@@ -82,7 +99,7 @@ product FAQ answers it. Not for requests to send or change something.
    answer used, with the section heading when there is one:
 
    ```
-   Source: return-policy.md (section "Refund timing")
+   Source: <file-name>.md (section "<section heading>")
    ```
 
    Use the file name exactly as it is on disk; do not translate it.
@@ -102,15 +119,19 @@ product FAQ answers it. Not for requests to send or change something.
    Example:
 
    ```
-   I couldn't find anything about bulk discounts in the company documents.
-   The closest I found is standard pricing in product-faq.md.
-   Please check with a teammate in sales for this one.
+   I couldn't find anything about <topic> in the company documents.
+   The closest I found is <related fact> in <file-name>.md.
+   Please check with a teammate in <team> for this one.
    ```
 
 ## Pitfalls
 
-- **Answering from general knowledge.** "Most companies offer 30 days" is
-  not an answer. Only what the documents say counts.
+- **Answering from general knowledge.** What most companies do is not an
+  answer, even when it happens to match. Only what you read in the
+  documents this conversation counts.
+- **Rounding off a condition.** If the document says "most items" and lists
+  exceptions, say "most items" and give the exceptions. Do not turn it into
+  "all".
 - **Deciding from the file name's language.** A Chinese file can answer an
   English question and the other way round. Choose files by topic.
 - **Answering from search results.** A matching line is not the answer.
@@ -133,6 +154,7 @@ product FAQ answers it. Not for requests to send or change something.
 
 Before sending an answer, check:
 
+- You called `read_file` on every file named in the `Source:` line.
 - Every factual statement appears in a file you actually read this turn.
 - The answer ends with a `Source:` line naming real files in the folder.
 - Numbers, dates and conditions match the document exactly.

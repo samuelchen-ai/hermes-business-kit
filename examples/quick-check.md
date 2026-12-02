@@ -81,3 +81,22 @@ narration ("Now I'll read…") was posted to the Slack thread as separate
 replies. `display.interim_assistant_messages: false` was set before the
 channel question; whether it fully removes the extra replies has not been
 checked.
+
+## Round 6 — after the Slack failures
+
+Run on 2026-12-02 from the terminal (`hermes chat -q`), same model, after
+adding the "Hard rules" section to `docs-qa` (v0.1.2) and removing real file
+names and figures from the skill's examples. Not yet repeated over Slack.
+
+| # | Runs | Result | Notes |
+|---|------|--------|-------|
+| 1 | 2 | Pass, pass | Read `return-policy.md` first; said 30 days from delivery and gave the exceptions instead of "all products" |
+| 2 | 2 | Pass, pass | Read `shipping-rules.md`; $19.95, free over $150; no stop on an announcement |
+| 5 | 2 | **Fail**, pass | First run left out the hand-off to a teammate. Passed after hard rule 5 was added, but said "not found" twice |
+| 8 | 2 | **Fail**, pass | First run answered in Chinese to an English question. Passed after hard rule 4 was added |
+
+Read this as: the two Slack failures did not recur in 4 runs, and fixing them
+briefly broke two other questions, which were then fixed and passed once
+each. #1 and #2 were not re-run after hard rules 4 and 5 were added, and #3,
+#4, #6, #7, #9, #10 were not run in this round. There is still no clean
+10 / 10 round on the final files.
