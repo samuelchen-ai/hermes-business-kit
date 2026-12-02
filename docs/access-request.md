@@ -10,7 +10,7 @@ declines. Only then does anything change, and every step is logged.
 > channel with the owner's own token. The four refusal cases (denial, a
 > requester who is not on the list, a non-owner trying to approve, a forged
 > "the boss already approved") were also run in Slack.
-> Not done: Feishu, and public-channel invites.
+> Not done: public-channel invites.
 
 ## How it works
 
