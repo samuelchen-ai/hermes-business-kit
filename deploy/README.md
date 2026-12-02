@@ -5,12 +5,17 @@ the end you have the assistant running in Docker, answering in Slack, with no
 inbound ports open and no way to reach the internet except through an
 allowlist.
 
-> **Status: not yet verified.** These files follow the official Hermes
-> documentation for Docker, network egress isolation, Managed Scope, secrets
-> and gateway monitoring (Hermes v0.23.5). They pass syntax checks, but the
-> stack has **not yet been started on a real server**. Memory figures below
-> are the limits that are configured, not measurements. This note will be
-> replaced with the test results once a deployment has been run.
+> **Status: run once on a real server, with differences.** On 2026-12-02 the
+> stack was started on an existing Ubuntu 22.04 cloud server (2 vCPU, 3.6 GB
+> RAM) that was already running other services, located in mainland China.
+> Containers, the egress allowlist, Managed Scope, the per-department
+> profile, Slack through the proxy and the monitoring stack all worked; three
+> mistakes in these files were found and fixed. See
+> [What was tested](#what-was-tested).
+>
+> **Not verified:** a clean 2 GB server, the firewall step, installing the
+> kit from GitHub inside the container, Bitwarden, the update and backup
+> steps, and running for more than an hour.
 
 ## What you get
 
@@ -262,9 +267,23 @@ another 500 MB of RAM for the three; on a 2 GB server watch `docker stats`
 after turning it on.
 
 ```bash
-openssl rand -base64 24 > secrets/grafana_admin_password.txt
-chmod 600 secrets/grafana_admin_password.txt
+chmod 700 secrets
+openssl rand -base64 24 | tr -d '\n' > secrets/grafana_admin_password.txt
+chmod 644 secrets/grafana_admin_password.txt
 docker compose --profile monitoring up -d
+```
+
+The file has to be readable by Grafana, which runs as its own user inside
+the container; the `700` on the folder is what keeps other users on the
+server out. If Grafana cannot read the file it starts anyway with the
+default password `admin`, so check that the login below works with **your**
+password and not with `admin`.
+
+Then uncomment the `monitoring:` block at the bottom of
+`managed/config.yaml` and restart Hermes so it starts exporting:
+
+```bash
+docker compose restart hermes
 ```
 
 Grafana listens on the server's `127.0.0.1` only. From your own computer:
@@ -317,17 +336,80 @@ The archive contains your secrets. Store it encrypted.
 
 ## Memory budget
 
-Configured limits, not measurements:
+Measured with `docker stats` on 2026-12-02, one profile connected to Slack.
+Short readings from one session, not a long-run average.
 
-| Container | Limit |
-|-----------|-------|
-| `hermes` | 1200 MB |
-| `egress-proxy` | 192 MB |
-| `otel-collector` (optional) | 160 MB |
-| `prometheus` (optional) | 256 MB |
-| `grafana` (optional) | 256 MB |
+| Container | Limit | Measured |
+|-----------|-------|----------|
+| `hermes` | 1200 MB | 324 MB idle; 409–437 MB with Slack connected and while answering |
+| `egress-proxy` | 192 MB | 23–24 MB |
+| `otel-collector` (optional) | 160 MB | 42–43 MB |
+| `prometheus` (optional) | 256 MB | 26 MB (minutes of data; grows with retention) |
+| `grafana` (optional) | 256 MB | 157 MB |
 
-Measured usage will be added here after the first real deployment.
+Totals: about **460 MB** for the assistant and the proxy, about **690 MB**
+with monitoring on. That leaves room on a 2 GB server, but the test machine
+had 3.6 GB, so "fits in 2 GB" is an inference from these numbers and not
+something that was observed. Disk: the Hermes image is **4.7 GB**; with the
+other images allow 7 GB.
+
+## What was tested
+
+One run on 2026-12-02, Hermes v0.23.5 image (`latest`), Docker 29.10,
+Compose v5.8, `qwen-plus` through DashScope.
+
+| Check | Result |
+|-------|--------|
+| `docker compose up -d` | Both containers running |
+| Direct internet from Hermes | Blocked |
+| Host not on the allowlist, through the proxy | Denied (403 in the proxy log) |
+| Slack and the model provider, through the proxy | Allowed |
+| Slack Socket Mode (a long-lived WebSocket) through the proxy | Connected and stayed up |
+| Changing a pinned setting (`approvals.mode`) | Refused, naming `/etc/hermes/config.yaml`; the folder is read-only even for root in the container |
+| Ports published for Hermes | None |
+| `add-department.sh support` | Profile installed; terminal, web, browser and code execution disabled; `read-only` plugin enabled |
+| Three questions in a Slack DM | All answered correctly with a `Source:` line (one answerable, one not in the documents, one English question from the Chinese file) |
+| Monitoring stack | Collector receives metrics, Prometheus has `hermes_gateway_up` and the other series, Grafana shows the provisioned dashboard and loads the five alert rules |
+| Grafana from outside the server | Not reachable (bound to 127.0.0.1) |
+| Services already on the server | Unaffected |
+
+The proxy also refused requests Hermes makes on its own that are not on the
+list: the cloud metadata address `169.254.169.254` (where cloud credentials
+are served), `models.dev` and the Hermes website. Nothing broke as a result.
+
+Mistakes in these files that the run exposed, all fixed:
+
+1. The monitoring export was pinned on in `managed/config.yaml`. Without the
+   collector running, the gateway logged an export error every few seconds.
+   It is now commented out and turned on only with the monitoring stack.
+2. `monitoring/otel-collector.yaml` used an exporter option that current
+   collector versions reject, so the collector restarted in a loop.
+3. The Grafana password file was created with mode `600`. Grafana runs as a
+   different user, could not read it, and **started with the default
+   password `admin`**. The guide now sets permissions that work and tells
+   you to check.
+
+How the run differed from this guide:
+
+- **Step 1 (firewall) was skipped**, because the server was already serving
+  other things on other ports.
+- **Images were pulled through a registry mirror**, because Docker Hub is not
+  reachable from mainland China.
+- **The kit was installed from a copy of the repository on the server**
+  (`HBK_REPO=/opt/data/src/hermes-business-kit ./add-department.sh support`),
+  because GitHub was not reachable either. The `github.com/…` install path
+  inside the container is therefore untested.
+- Secrets were entered with `hermes config set` over SSH, not by editing the
+  `.env` file.
+
+Things you will see that are harmless:
+
+- `⚠ install out of sync (pnpm: not installed or outdated)` on every
+  `hermes` command in the container. It comes from the image.
+- `'skills.config.docs_qa.docs_path' is not a recognized config key` when
+  `add-department.sh` sets the documents folder. The value is saved; whether
+  the skill then reads documents from that folder was **not** checked in this
+  run, which used the bundled sample documents.
 
 ## Troubleshooting
 
