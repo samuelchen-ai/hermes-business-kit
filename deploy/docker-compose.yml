@@ -1,0 +1,129 @@
+# Hermes Business Kit - production-style deployment for one small server.
+#
+#   cp .env.example .env        # image tag and user ids, no secrets
+#   docker compose up -d
+#
+# What this layout does:
+#   * Hermes has NO route to the internet. It sits on an internal-only Docker
+#     network and can reach exactly one thing: the egress proxy.
+#   * The egress proxy (Squid) allows HTTPS to the hosts listed in
+#     config/squid-allowlist.conf and denies everything else.
+#   * No inbound port is published for Hermes. Slack uses Socket Mode, which
+#     is an outbound connection.
+#   * /etc/hermes is mounted read-only: the administrator's pinned settings
+#     (Managed Scope) cannot be changed from inside the container.
+#
+# Monitoring (OpenTelemetry Collector + Prometheus + Grafana) is optional:
+#   docker compose --profile monitoring up -d
+
+name: hermes-business-kit
+
+networks:
+  internal:
+    driver: bridge
+    internal: true        # no default route: nothing here can reach the internet directly
+  egress:
+    driver: bridge        # internet-capable; only the proxy is attached
+  mgmt:
+    driver: bridge        # only used to publish Grafana on 127.0.0.1
+
+services:
+  hermes:
+    image: nousresearch/hermes-agent:${HERMES_IMAGE_TAG:-latest}
+    container_name: hermes
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    networks:
+      - internal
+    depends_on:
+      - egress-proxy
+    volumes:
+      - ./data:/opt/data                 # all Hermes state: profiles, .env files, sessions, logs
+      - ./managed:/etc/hermes:ro         # Managed Scope: admin-pinned config, read-only
+    environment:
+      - HERMES_UID=${HERMES_UID:-10000}
+      - HERMES_GID=${HERMES_GID:-10000}
+      - HTTP_PROXY=http://egress-proxy:3128
+      - HTTPS_PROXY=http://egress-proxy:3128
+      - NO_PROXY=localhost,127.0.0.1,egress-proxy,otel-collector
+    mem_limit: ${HERMES_MEM_LIMIT:-1200m}
+    cpus: ${HERMES_CPUS:-1.5}
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  egress-proxy:
+    image: ubuntu/squid:${SQUID_IMAGE_TAG:-latest}
+    container_name: hermes-egress-proxy
+    restart: unless-stopped
+    networks:
+      - internal          # Hermes talks to it here
+      - egress            # it talks to the internet here
+    volumes:
+      - ./config/squid-allowlist.conf:/etc/squid/conf.d/allowlist.conf:ro
+    mem_limit: 192m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ---------------------------------------------------------------- optional monitoring
+  otel-collector:
+    profiles: ["monitoring"]
+    image: otel/opentelemetry-collector-contrib:${OTEL_IMAGE_TAG:-latest}
+    container_name: hermes-otel-collector
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    networks:
+      - internal
+    volumes:
+      - ./monitoring/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    mem_limit: 160m
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:${PROMETHEUS_IMAGE_TAG:-latest}
+    container_name: hermes-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=500MB
+    networks:
+      - internal
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 256m
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana-oss:${GRAFANA_IMAGE_TAG:-latest}
+    container_name: hermes-grafana
+    restart: unless-stopped
+    networks:
+      - internal          # to reach Prometheus
+      - mgmt              # to publish the port below
+    ports:
+      - "127.0.0.1:3000:3000"   # localhost only; reach it with an SSH tunnel
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana_admin_password
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    mem_limit: 256m
+
+secrets:
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password.txt
+
+volumes:
+  prometheus-data:
+  grafana-data:

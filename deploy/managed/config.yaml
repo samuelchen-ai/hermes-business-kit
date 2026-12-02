@@ -1,0 +1,36 @@
+# Managed Scope - settings the administrator pins for EVERY profile on this
+# server. Mounted read-only at /etc/hermes inside the container, so neither a
+# user nor the assistant can change them. Values here win over each profile's
+# own config.yaml, for exactly the keys listed. Everything else stays per
+# profile.
+#
+# Do not put secrets here: Hermes treats this layer as readable by everyone.
+
+# A person confirms anything dangerous; unattended runs can never approve
+# themselves.
+approvals:
+  mode: manual
+  cron_mode: deny
+  single_query_mode: deny
+  unattended_mode: deny
+
+# Scrub keys and tokens from tool output, logs and replies.
+security:
+  redact_secrets: true
+
+# What the assistant may use in Slack. No terminal, no code execution, no web,
+# no browser, no computer use - on any profile.
+platform_toolsets:
+  slack: [file, skills, clarify, todo]
+  # If you turn on access requests, use this line instead:
+  # slack: [file, skills, clarify, todo, access_request]
+
+# Content-free health metrics for the optional monitoring stack. Harmless when
+# the collector is not running: the gateway carries on without it.
+monitoring:
+  gateway_health_export:
+    enabled: true
+  export:
+    otlp:
+      enabled: true
+      endpoint: http://otel-collector:4318/v1/traces

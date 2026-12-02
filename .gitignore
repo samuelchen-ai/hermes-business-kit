@@ -56,3 +56,7 @@ skills/.*
 # --- Python ---
 __pycache__/
 *.pyc
+
+# --- Deployment: server-side state and secrets ---
+deploy/data/
+deploy/secrets/

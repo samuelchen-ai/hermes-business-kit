@@ -1,0 +1,37 @@
+# Alert rules from the Hermes gateway-monitoring guide. They only evaluate
+# here; to be notified, add an Alertmanager or use Grafana alerting.
+groups:
+  - name: hermes
+    rules:
+      - alert: HermesGatewayDown
+        expr: hermes_gateway_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: The Hermes gateway reports that it is down.
+
+      - alert: HermesGatewayMissing
+        expr: absent_over_time(hermes_gateway_up[5m])
+        labels: { severity: critical }
+        annotations:
+          summary: No health data from Hermes for 5 minutes (container stopped, or export broken).
+
+      - alert: HermesPlatformDown
+        expr: hermes_platform_up == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: A chat platform connection (for example Slack) is down.
+
+      - alert: HermesMemoryPressure
+        expr: hermes_gateway_memory_pressure{hermes_memory_pressure="critical"} == 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: The host is critically short of memory.
+
+      - alert: HermesPreviousExitOOM
+        expr: hermes_gateway_previous_exit{hermes_previous_exit=~"oom_kill_cgroup|watchdog_memory_starved|suspected_oom"} == 1
+        labels: { severity: warning }
+        annotations:
+          summary: The previous gateway process probably died from lack of memory.
