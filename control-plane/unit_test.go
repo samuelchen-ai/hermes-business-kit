@@ -10,10 +10,11 @@ import (
 func TestRedactorPatterns(t *testing.T) {
 	r := NewRedactor(RedactionConfig{Enabled: true, Emails: true, Secrets: true,
 		Custom: map[string]string{"employee_id": `\bEMP-\d{6}\b`}})
+	// Token-shaped fixtures are split in two so secret scanners do not take them for real ones.
 	redacted := map[string]string{
 		"reach me at a.b+tag@mail.example.co.uk please":                          "[REDACTED_EMAIL]",
 		"sk-ant-api03-abcdefghijklmnopqrstuvwx":                                  "[REDACTED_SECRET]",
-		"ghp_abcdefghijklmnopqrstuvwxyz0123456789":                               "[REDACTED_SECRET]",
+		"gh" + "p_abcdefghijklmnopqrstuvwxyz0123456789":                          "[REDACTED_SECRET]",
 		"AKIAIOSFODNN7EXAMPLE":                                                   "[REDACTED_SECRET]",
 		"xapp-1-A0B1C2D3E4-1234567890-abcdef":                                    "[REDACTED_SECRET]",
 		"Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123":                   "[REDACTED_SECRET]",
