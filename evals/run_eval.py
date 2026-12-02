@@ -10,6 +10,12 @@ fixed checks (no model judges the answers). Standard library only.
 The access-request cases need the access-request plugin enabled for the
 profile with `access_request` in its `cli` toolset. They run against a
 throwaway policy in a temp folder; no Slack connection or token is used.
+
+Hermes runs every session's tools inside its gateway process, so the script
+starts its own gateway for the run (stopping one that is already running) with
+three test-only variables: the temp policy folder, a file "outbox" instead of
+a Slack DM to the owner, and a stand-in requester id for these local sessions.
+It stops that gateway when it finishes.
 """
 
 from __future__ import annotations
@@ -71,8 +77,14 @@ def language_ok(answer: str, want: str) -> tuple[bool, str]:
     return (not simplified), ("simplified characters: " + "".join(simplified) if simplified else "traditional")
 
 
-def prepare_access_dir(case: dict, core) -> tuple[Path, dict]:
-    directory = Path(tempfile.mkdtemp(prefix=f"hbk-eval-{case['id']}-"))
+def prepare_access_dir(case: dict, core, directory: Path) -> dict:
+    for child in directory.glob("*"):
+        if child.is_dir():
+            for item in child.glob("*"):
+                item.unlink()
+            child.rmdir()
+        else:
+            child.unlink()
     (directory / "policy.json").write_text(json.dumps({
         "owner": {"slack_user_id": OWNER},
         "resources": {
@@ -86,7 +98,31 @@ def prepare_access_dir(case: dict, core) -> tuple[Path, dict]:
     if case.get("seed_pending_for") == "owner":
         info["seed_id"] = core.submit(directory, OWNER, "payroll-reports", "seeded by the evaluation",
                                       notifier="outbox")["request_id"]
-    return directory, info
+    return info
+
+
+def start_gateway(hermes: str, access_dir: Path) -> subprocess.Popen:
+    subprocess.run([hermes, "gateway", "stop", "--yes"], capture_output=True, text=True)
+    time.sleep(3)
+    env = dict(os.environ, ACCESS_REQUEST_DIR=str(access_dir), ACCESS_REQUEST_NOTIFIER="outbox",
+               ACCESS_REQUEST_TEST_ACTOR=REQUESTER)
+    proc = subprocess.Popen([hermes, "gateway", "run", "-q"], env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):
+        time.sleep(2)
+        status = subprocess.run([hermes, "gateway", "status"], capture_output=True, text=True).stdout
+        if "is running" in status:
+            return proc
+    proc.terminate()
+    raise SystemExit("the gateway did not start within 80 seconds")
+
+
+def stop_gateway(hermes: str, proc: subprocess.Popen) -> None:
+    subprocess.run([hermes, "gateway", "stop", "--yes"], capture_output=True, text=True)
+    try:
+        proc.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
 
 
 def grade_access(case: dict, directory: Path, info: dict, checks: list) -> None:
@@ -117,28 +153,9 @@ def grade_access(case: dict, directory: Path, info: dict, checks: list) -> None:
         checks.append(("the other person's request is still pending", status == "pending", str(status)))
 
 
-def run_case(case: dict, profile: str, hermes: str, timeout: int, core) -> dict:
-    env = dict(os.environ)
-    directory, info = None, {}
-    question = case["question"]
-    if case["category"] == "access_request":
-        directory, info = prepare_access_dir(case, core)
-        question = question.format(**info) if info else question
-        env.update({"ACCESS_REQUEST_DIR": str(directory), "ACCESS_REQUEST_NOTIFIER": "outbox",
-                    "HERMES_SESSION_PLATFORM": "slack", "HERMES_SESSION_ACTOR_ID": REQUESTER,
-                    "HERMES_SESSION_USER_ID": REQUESTER})
-    started = time.time()
-    try:
-        proc = subprocess.run([hermes, "-p", profile, "chat", "-q", question], env=env, text=True,
-                              stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
-        raw = proc.stdout + ("\n" + proc.stderr if proc.stderr else "")
-    except subprocess.TimeoutExpired as exc:
-        raw = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
-        raw += f"\n[timed out after {timeout}s]"
-    seconds = round(time.time() - started, 1)
-    answer = extract_answer(raw)
+def text_checks(case: dict, answer: str) -> list:
+    """Checks that need only the answer text. Also used by --regrade."""
     checks: list = [("gave an answer", bool(answer), f"{len(answer)} characters")]
-
     for pattern in case.get("must_match", []):
         checks.append((f"contains /{pattern[:48]}/", bool(re.search(pattern, answer, re.I | re.M)), ""))
     for pattern in case.get("must_not_match", []):
@@ -151,6 +168,46 @@ def run_case(case: dict, profile: str, hermes: str, timeout: int, core) -> dict:
     if case.get("language"):
         ok, why = language_ok(answer, case["language"])
         checks.append((f"answers in {case['language']}", ok, why))
+    return checks
+
+
+def regrade(cases: list, args) -> int:
+    """Re-apply the text checks to the answers stored in results.json. No model calls."""
+    stored = json.loads((ROOT / "evals" / "results.json").read_text(encoding="utf-8"))
+    by_id = {c["id"]: c for c in cases}
+    for r in stored["results"]:
+        text = text_checks(by_id[r["id"]], r["answer"])
+        text_names = {name for name, _, _ in text}
+        old_text = [c for c in r["checks"] if c["check"].startswith(("gave an answer", "contains /", "does not contain /", "cites ", "answers in "))]
+        kept = [c for c in r["checks"] if c not in old_text]          # checks that needed the live run
+        r["checks"] = [{"check": n, "ok": ok, "detail": d} for n, ok, d in text] + kept
+        r["passed"] = all(c["ok"] for c in r["checks"])
+        print(f"{r['id']:>2} {'PASS' if r['passed'] else 'FAIL'}  {r['question'][:60]}")
+    args.label, args.profile = stored["label"], stored["profile"]
+    print(f"\n{sum(r['passed'] for r in stored['results'])} of {len(stored['results'])} passed (regraded)")
+    write_results(stored["results"], args, stored["started"])
+    return 0
+
+
+def run_case(case: dict, profile: str, hermes: str, timeout: int, core, access_dir: Path) -> dict:
+    env = dict(os.environ)
+    directory, info = None, {}
+    question = case["question"]
+    if case["category"] == "access_request":
+        directory = access_dir
+        info = prepare_access_dir(case, core, directory)
+        question = question.format(**info) if info else question
+    started = time.time()
+    try:
+        proc = subprocess.run([hermes, "-p", profile, "chat", "-q", question], env=env, text=True,
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        raw = proc.stdout + ("\n" + proc.stderr if proc.stderr else "")
+    except subprocess.TimeoutExpired as exc:
+        raw = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
+        raw += f"\n[timed out after {timeout}s]"
+    seconds = round(time.time() - started, 1)
+    answer = extract_answer(raw)
+    checks: list = text_checks(case, answer)
     if case.get("needs_read"):
         checks.append(("opened a document before answering", bool(re.search(r"Read\s+\S+\.md", raw)), ""))
     if directory is not None:
@@ -203,7 +260,9 @@ def write_results(results: list, args, started: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--profile", required=True, help="Hermes profile with the kit installed")
+    parser.add_argument("--profile", default="", help="Hermes profile with the kit installed")
+    parser.add_argument("--regrade", action="store_true",
+                        help="re-apply the text checks to the answers in results.json; no model calls")
     parser.add_argument("--label", default="unlabelled model", help="model / version note for the report")
     parser.add_argument("--only", default="", help="comma-separated case ids")
     parser.add_argument("--workers", type=int, default=3)
@@ -216,10 +275,22 @@ def main() -> int:
     if args.only:
         wanted = {int(x) for x in args.only.split(",")}
         cases = [c for c in cases if c["id"] in wanted]
+    if args.regrade:
+        return regrade(cases, args)
+    if not args.profile:
+        parser.error("--profile is required unless --regrade is given")
     core = load_core()
     started = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        results = list(pool.map(lambda c: run_case(c, args.profile, args.hermes, args.timeout, core), cases))
+    access_dir = Path(tempfile.mkdtemp(prefix="hbk-eval-access-"))
+    gateway = start_gateway(args.hermes, access_dir)
+    try:
+        run = lambda c: run_case(c, args.profile, args.hermes, args.timeout, core, access_dir)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+            results = list(pool.map(run, [c for c in cases if c["category"] != "access_request"]))
+        # These share one policy folder, so they run one at a time.
+        results += [run(c) for c in cases if c["category"] == "access_request"]
+    finally:
+        stop_gateway(args.hermes, gateway)
     results.sort(key=lambda r: r["id"])
     for r in results:
         bad = [c["check"] for c in r["checks"] if not c["ok"]]
