@@ -93,7 +93,7 @@ docker compose version
 git clone https://github.com/samuelchen-ai/hermes-business-kit.git
 cd hermes-business-kit/deploy
 mkdir -p data secrets
-cp .env.example .env
+cp compose.env.example .env
 ```
 
 Set the user ids in `.env` to your own (`id -u` and `id -g` print them):

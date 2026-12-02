@@ -1,6 +1,6 @@
 # Hermes Business Kit - production-style deployment for one small server.
 #
-#   cp .env.example .env        # image tag and user ids, no secrets
+#   cp compose.env.example .env        # image tag and user ids, no secrets
 #   docker compose up -d
 #
 # What this layout does:
