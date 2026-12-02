@@ -48,14 +48,20 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 - [x] Evaluation: 30 test cases with published results — [26 of 30 passed](evals/RESULTS.md) in the latest run with `qwen-plus` (23 of 30 in the run before it); a [repeatable script](evals/run_eval.py) grades by fixed rules, not by a model. Latest run: answerable 11/12, not-in-documents 5/6, cross-language 5/6, access requests 5/6. Nothing was granted in any access-request case in either run. [Both runs, what failed and why](evals/README.md)
 - [ ] 90-second demo video
 
-## Roadmap: v1.1 control plane
+## v1.1 control plane
 
-A small OpenAI-compatible proxy written in Go, sitting between Hermes and model providers. Hermes points to it with one config change.
+A small OpenAI-compatible proxy written in Go ([`control-plane/`](control-plane)),
+sitting between Hermes and the model provider. Hermes points to it with one
+config change. Go standard library only; one static binary.
 
-- Per-department budget limits — requests over budget are blocked
-- Audit log of every model call — who, when, cost
-- Sensitive data (emails, keys) masked before anything leaves for a cloud model
-- Usage dashboard
+- [x] OpenAI-compatible `/v1/chat/completions` proxy, with and without streaming — tested against a fake provider
+- [x] A key and a monthly budget per department — a department over its limit is refused with a clear error before anything is sent, and other departments keep working; spend survives a restart
+- [x] Audit log of every model call — department, time, model, tokens, estimated cost; no prompt or reply text unless switched on
+- [x] Emails and common credential formats masked before a prompt leaves, with custom patterns
+- [x] Prometheus metrics and a [Grafana dashboard](control-plane/grafana-dashboard.json) — metrics are tested; the dashboard has not been loaded into Grafana yet
+- [ ] Run against a real model provider and a real Hermes profile — not done yet. Everything above is verified by 21 automated tests (race detector on, about 85% coverage) and one manual run of the built binary against a local fake provider, with no API key
+- [ ] Docker image — `Dockerfile` written, not built
+- [ ] Wired into the [`deploy/`](deploy) Compose stack
 
 ## Built with
 

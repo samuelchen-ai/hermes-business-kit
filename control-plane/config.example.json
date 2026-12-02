@@ -1,0 +1,30 @@
+{
+  "listen": "127.0.0.1:8787",
+  "upstream": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key_env": "OPENROUTER_API_KEY",
+    "timeout_seconds": 600
+  },
+  "departments": [
+    { "name": "support", "key_env": "HBK_KEY_SUPPORT", "monthly_budget_usd": 50 },
+    { "name": "sales", "key_env": "HBK_KEY_SALES", "monthly_budget_usd": 20 }
+  ],
+  "pricing": {
+    "models": {
+      "example/model-name": { "input_per_mtok": 3, "output_per_mtok": 15 }
+    },
+    "default": { "input_per_mtok": 15, "output_per_mtok": 75 }
+  },
+  "redaction": {
+    "enabled": true,
+    "emails": true,
+    "secrets": true,
+    "custom": {}
+  },
+  "audit": {
+    "path": "data/audit.jsonl",
+    "log_content": false
+  },
+  "state_file": "data/spend.json",
+  "max_request_bytes": 10485760
+}

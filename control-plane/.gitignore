@@ -1,0 +1,7 @@
+# Local run state and real configuration: never commit
+/control-plane
+/config.json
+/data/
+*.jsonl
+spend.json
+.env
