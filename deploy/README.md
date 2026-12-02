@@ -343,10 +343,24 @@ masks emails and credentials before a prompt leaves, and writes an audit
 line per model call. With it, the Hermes profiles no longer hold the real
 provider key at all.
 
-> **Not yet run in this stack.** The proxy itself has been run against a real
-> provider and a real Hermes profile on one machine (see its README). This
-> Compose wiring has only been syntax-checked: the image has not been built
-> and the container has not been started here.
+> **Wiring verified with placeholder keys; not yet used for real traffic in
+> this stack.** On 2026-12-02 the image was built and the profile started on
+> the same test server as the rest of this guide, with dummy keys:
+>
+> | Check | Result |
+> |-------|--------|
+> | Image build | Succeeded; the proxy's tests ran and passed inside the build. Image size 9.3 MB |
+> | Hermes container to `http://control-plane:8787` | Reachable (`/healthz` answered) |
+> | Request with no department key | 401 from the proxy |
+> | Request with a department key | Forwarded; the **provider's own** "incorrect API key" error came back, so the route proxy → egress allowlist → provider works |
+> | Direct internet from the control-plane container | Blocked |
+> | Container user, published ports, config mount | uid 65532, none, read-only |
+> | Audit log in the volume | Written, owned by the runtime user, mode 600 |
+> | Memory | 5 MB |
+>
+> Not done here: a successful model call, a budget refusal, a Hermes profile
+> answering through it, or the Grafana dashboard. Those were checked on one
+> machine without Docker; see the [control plane README](../control-plane/README.md#what-was-tested-for-real).
 
 1. Create the configuration and the keys:
 

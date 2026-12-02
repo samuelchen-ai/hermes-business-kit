@@ -16,12 +16,13 @@ Hermes profile "sales" ───┘     │
 ```
 
 > **Status: run locally against a real provider and a real Hermes profile;
-> not yet deployed.** 22 automated tests pass with no API key and no network.
+> deployed once with placeholder keys only.** 22 automated tests pass with no API key and no network.
 > On 2026-12-02 the built binary was put between a Hermes v0.23.5 profile
 > and a real provider (DashScope, `qwen-plus`) for 16 calls; see
-> [What was tested for real](#what-was-tested-for-real). The Docker image has
-> not been built, the dashboard has not been loaded into Grafana, and it has
-> not run for longer than a few minutes or under concurrent load.
+> [What was tested for real](#what-was-tested-for-real). The Docker image was
+> built and its wiring checked in the Compose stack with dummy keys. The
+> dashboard has not been loaded into Grafana, and the proxy has not run for
+> longer than a few minutes or under concurrent load.
 
 ## What it does
 
@@ -239,10 +240,15 @@ docker run -d --name control-plane \
 ```
 
 In the container set `"listen": "0.0.0.0:8787"` and use paths under `/data`
-for `audit.path` and `state_file`. The image is distroless, has no shell and
-runs as a non-root user; the mounted `data` folder must be writable by uid
-65532. The build runs the tests first. **This image has not been built or
-run yet.**
+for `audit.path` and `state_file`. The image is built from scratch: it holds the binary, CA certificates and
+nothing else, has no shell, and runs as uid 65532. A bind-mounted `data`
+folder must be writable by that uid; a named volume is set up correctly by
+the image. The build runs the tests first.
+
+The image was built and started once, inside the Compose stack in
+[`../deploy`](../deploy/README.md#13-control-plane-optional), with
+placeholder keys: 9.3 MB, about 5 MB of memory. The standalone `docker run`
+command above has not been tried.
 
 ## Tests
 

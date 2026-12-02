@@ -60,8 +60,8 @@ config change. Go standard library only; one static binary.
 - [x] Emails and common credential formats masked before a prompt leaves, with custom patterns and an allow-list for your own domain — confirmed end to end: the model only ever saw `[REDACTED_EMAIL]`
 - [x] Prometheus metrics and a [Grafana dashboard](control-plane/grafana-dashboard.json) — metrics are tested; the dashboard has not been loaded into Grafana yet
 - [x] Run against a real model provider and a real Hermes profile — [16 calls on one machine](control-plane/README.md#what-was-tested-for-real), plus 22 automated tests against a fake provider (race detector on, about 85% coverage). Not yet tested under concurrent load or for more than a few minutes
-- [ ] Docker image — `Dockerfile` written, not built
-- [ ] Wired into the [`deploy/`](deploy) Compose stack — [written](deploy/README.md#13-control-plane-optional) as an optional profile on the internal network behind the egress allowlist; syntax-checked only, not yet built or started
+- [x] Docker image — built from scratch (9.3 MB, non-root, no shell); the proxy's tests run inside the build
+- [x] Wired into the [`deploy/`](deploy) Compose stack as an optional profile — [built and started on a server with placeholder keys](deploy/README.md#13-control-plane-optional): Hermes reaches it, it reaches the provider only through the egress allowlist, and it has no direct internet. A real model call through this stack has not been made yet
 
 ## Built with
 
