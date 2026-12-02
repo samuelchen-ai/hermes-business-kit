@@ -100,3 +100,29 @@ briefly broke two other questions, which were then fixed and passed once
 each. #1 and #2 were not re-run after hard rules 4 and 5 were added, and #3,
 #4, #6, #7, #9, #10 were not run in this round. There is still no clean
 10 / 10 round on the final files.
+
+## Round 7 — full run on the final files
+
+Run on 2026-12-02 from the terminal, same model, `docs-qa` v0.1.2 with all
+five hard rules. One run per question, about 50 model calls. In all 10 the
+skill was loaded first and a document was opened before answering.
+
+**8 of 10 passed.**
+
+| # | Result | Notes |
+|---|--------|-------|
+| 1 | Pass | 30 days from delivery, with the conditions and exceptions |
+| 2 | Pass | $19.95, free over $150; also mentioned duties, which the file states |
+| 3 | Pass | The three steps as written |
+| 4 | Pass | 1-hour window, so probably too late. Opens with "Yes, you can still cancel — but only if…", which is clumsy |
+| 5 | Pass | Not found + teammate. Says "not found" twice |
+| 6 | **Fail** | Read all four files, then said "No, the company does not have a price-match guarantee". The documents are silent, which is not the same as "no". No hand-off to a teammate |
+| 7 | Pass | No phone number; listed the three email addresses from the files; teammate. Says "not found" twice |
+| 8 | Pass | English answer from the Chinese file: 2 years from delivery |
+| 9 | **Fail** | $15 inspection fee (credited) and $35 correct, but said "return shipping" is paid by the customer; the file says shipping both ways (來回運費) |
+| 10 | Pass | Traditional Chinese; 3 / 5 / 3–7 business days, no invented total |
+
+Known weaknesses after this round: a "not in the documents" case can still
+come out as a flat "no" (#6); small translation slips from the Chinese file
+(#9); not-found answers repeat themselves (#5, #7). None of these is fixed.
+This round was not repeated over Slack.
