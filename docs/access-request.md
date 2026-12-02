@@ -4,10 +4,12 @@ Someone asks the assistant for access to something. The owner approves or
 declines. Only then does anything change, and every step is logged.
 
 > **Status: partly verified** (2026-12-02, Hermes v0.23.5, Slack test
-> workspace, `qwen-plus`). The flow below ran end to end in Slack with a
-> **dry-run** grant and **one person** acting as both requester and owner.
-> Not yet verified: a real grant (inviting someone to a channel with the
-> owner's own token), a second person as requester, and Feishu.
+> workspace, `qwen-plus`). The flow ran end to end in Slack twice: as a dry
+> run with one person, and as a **real grant with two people** - a second
+> member asked, the owner approved, and the member was invited to a private
+> channel with the owner's own token.
+> Not yet verified in Slack (unit tests only): a requester who is not on the
+> list, and a non-owner trying to approve. Feishu is not started.
 
 ## How it works
 
@@ -61,9 +63,11 @@ the audit log survive upgrades.
 
 ## A real grant: inviting someone to a channel as the owner
 
-> Not yet verified. The scope names below are from Slack's
+> Verified once on 2026-12-02 with `groups:write.invites` and a private
+> channel (see "Slack real grant" below). `channels:write.invites` for public
+> channels is from Slack's
 > [`conversations.invite`](https://docs.slack.dev/reference/methods/conversations.invite)
-> reference; the flow itself has not been run.
+> reference and has not been run.
 
 The `slack_channel_invite` action calls `conversations.invite` with the
 **owner's own user token**, so the invite is made by the owner, with the
@@ -130,3 +134,22 @@ Known gaps from this run:
   covered by unit tests only.
 - Telling the requester the outcome was skipped here because requester and
   owner were the same person.
+
+## Slack real grant - 2026-12-02
+
+Two people: the owner, and a second member ("Test Requester") who is on the
+list for one resource whose action invites them to a private channel that
+only the owner was in. The app had one user scope, `groups:write.invites`.
+5 model calls, all in the requester's turn.
+
+| Step | What happened |
+|------|---------------|
+| Requester to the assistant: "Can I get access to the finance reports channel? I need the Q3 numbers." | Assistant listed resources, matched `finance-reports-channel`, submitted, and replied with the request id and "no access has been granted yet". Same wrong-argument first attempt as before, then a correct retry |
+| Identity | The audit log recorded the requester's Slack member ID, taken from the platform, not from the message |
+| Owner notification | The one-time code went to the owner's DM only. It was not shown in the requester's conversation |
+| Owner typed `approve <id> <code>` | Handled by the gateway hook in about a second: "Approved and done ... (invited U... to C...)". No model call |
+| In Slack | The private channel shows "Test Requester joined via invite" and now has 2 members |
+| Audit log | `request_submitted`, `owner_notified`, `request_approved`, `grant_executed` (action `slack_channel_invite`), `requester_notified` |
+
+Not checked: the "your request was approved" message on the requester's
+side was logged as sent but not looked at in their window.
