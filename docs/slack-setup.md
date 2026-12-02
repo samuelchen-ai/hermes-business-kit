@@ -3,11 +3,18 @@
 Connect the assistant to Slack so people can ask it questions in a DM or by
 @mentioning it in a channel.
 
-> **Status: not yet verified.** This guide follows the official
-> [Hermes Slack documentation](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/slack)
-> (Hermes v0.23.5) but has not yet been run end to end with this kit. The
-> reduced-scope manifest in particular is untested. This note will be removed
-> once it has been.
+> **Status: partly verified** (2026-12-02, Hermes v0.23.5, macOS, a fresh
+> free test workspace, `qwen-plus`).
+>
+> - Verified: creating the app from the reduced-scope manifest (9 bot scopes),
+>   Socket Mode connection, replies in a 1:1 DM, and a reply to an @mention in
+>   a channel after inviting the bot.
+> - Not yet verified: `allowed_channels` blocking other channels, whether
+>   `channel_skill_bindings` preloads the skill (the model still loaded it
+>   itself), `unauthorized_dm_behavior` with a second user, private channels,
+>   and `hermes gateway install` as a background service.
+> - Answer quality over Slack: 4 of 6 test questions passed. See
+>   [`examples/quick-check.md`](../examples/quick-check.md#slack-run).
 
 ## How it connects
 

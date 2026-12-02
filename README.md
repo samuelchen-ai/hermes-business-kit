@@ -43,7 +43,7 @@ Your memories, sessions and API keys stay on your machine — the installer neve
 - [x] Cross-language answers — English questions answered from the Chinese-only warranty file, and a Traditional Chinese question answered from an English file, each with the source cited
 - [x] Least-privilege `config.yaml` — only `file`, `skills`, `clarify`, `todo` enabled (checked with `hermes tools list`); no terminal, code execution, web or browser; Hermes' bundled skills kept out of the profile
 - [ ] Access-request demo — someone asks for access → the owner approves → done with the owner's own permissions (Feishu / Slack OAuth) → audit log — core logic written (policy allowlist, one-time approval code sent only to the owner, audit log) with 25 passing unit tests, including refusal of a forged "the boss already approved" message; not yet connected to Slack / Feishu or run end to end
-- [ ] Slack gateway setup guide — [written](docs/slack-setup.md) with a reduced-scope app manifest (9 bot scopes instead of 17); not yet verified against a real workspace
+- [ ] Slack gateway setup guide — [written](docs/slack-setup.md) with a reduced-scope app manifest (9 bot scopes instead of 17); connection, DM replies and a channel @mention verified in a test workspace, but only 4 of 6 test questions passed over Slack and channel restrictions are not yet verified
 - [ ] Enterprise deployment guide — Docker on a 2 GB VPS, egress allowlist, secrets management, Managed Scope, per-department profiles, Prometheus / Grafana monitoring
 - [ ] Evaluation: 30 test questions with published results
 - [ ] 90-second demo video

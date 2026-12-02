@@ -55,3 +55,29 @@ not been a single clean 10 / 10 round on the final files, and #1–#4 and
 #8–#10 were not re-run after the last skill change. Not-found answers pass
 but are wordier than they should be. A weaker or different model may behave
 differently — re-run this check when you change the model.
+
+## Slack run
+
+Run on 2026-12-02 through a real Slack test workspace (Socket Mode, the
+reduced-scope app from `docs/slack-app-manifest.example.json`), same model and
+tools as above. One message per question; 24 model calls in total.
+
+| Where | # | Result | Notes |
+|-------|---|--------|-------|
+| DM | 1 | **Fail** | Said 30 days and cited `return-policy.md`, but only loaded the skill and never opened the file. It also added "applies to all products unless otherwise stated", which the document does not say (it says "most items" and lists exceptions) |
+| DM | 2 | **Fail** | Stopped after "let me list the files…" and gave no answer |
+| DM | 5 | Pass | Read all four files, said the documents do not cover it, suggested a teammate, invented nothing. Too wordy |
+| DM | 8 | Pass | English answer from the Chinese file: 2 years from delivery; cited `warranty-policy-zh.md` |
+| DM | 10 | Pass | Traditional Chinese answer with the 3 / 5 / 3–7 business-day figures; cited `return-policy.md` |
+| Channel @mention | 2 | Pass | Yes, UPS Standard, $19.95, free over $150; cited `shipping-rules.md` |
+
+4 of 6 passed. The two failures are the same weaknesses seen in the terminal
+rounds (answering without reading the file; ending the turn on an
+announcement), so they are model-following problems, not Slack problems. They
+are not fixed yet.
+
+Also seen: in the first five DM questions the assistant's step-by-step
+narration ("Now I'll read…") was posted to the Slack thread as separate
+replies. `display.interim_assistant_messages: false` was set before the
+channel question; whether it fully removes the extra replies has not been
+checked.
