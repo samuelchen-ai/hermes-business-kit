@@ -8,3 +8,4 @@ provides_tools:
   - access_request_decide
 provides_hooks:
   - pre_gateway_dispatch
+  - pre_tool_call

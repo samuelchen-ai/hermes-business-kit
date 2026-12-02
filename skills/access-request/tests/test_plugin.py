@@ -31,7 +31,7 @@ class Recorder:
     def register_tool(self, name, toolset, schema, handler, **kwargs):
         self.tools[name] = (toolset, schema, handler)
 
-    def register_hook(self, name, callback):
+    def register_hook(self, name, callback, **kwargs):
         self.hooks = getattr(self, "hooks", {})
         self.hooks[name] = callback
 
@@ -93,6 +93,30 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(out["refused"], "requester_not_allowed")
         self.assertEqual(self.sent, [])
 
+    def test_test_actor_needs_the_outbox_notifier_and_never_overrides_slack(self):
+        os.environ["HERMES_SESSION_PLATFORM"] = "cli"
+        os.environ["ACCESS_REQUEST_TEST_ACTOR"] = ALICE
+        try:
+            self.assertEqual(self.call("access_request_submit", None, resource="demo")["refused"], "no_identity")
+            os.environ["ACCESS_REQUEST_NOTIFIER"] = "outbox"
+            self.assertTrue(self.call("access_request_submit", None, resource="demo")["ok"])
+            os.environ["HERMES_SESSION_PLATFORM"] = "slack"       # a real Slack sender always wins
+            self.assertEqual(self.call("access_request_submit", MALLORY, resource="demo")["refused"],
+                             "requester_not_allowed")
+        finally:
+            os.environ.pop("ACCESS_REQUEST_TEST_ACTOR", None)
+            os.environ.pop("ACCESS_REQUEST_NOTIFIER", None)
+
+    def test_file_tools_are_blocked_from_the_state_folder(self):
+        guard = self.plugin._guard_state_dir
+        inside = str(self.dir / "policy.json")
+        for tool in ("read_file", "write_file", "patch", "search_files"):
+            self.assertEqual(guard(tool_name=tool, args={"path": inside})["action"], "block")
+        self.assertEqual(guard(tool_name="write_file",
+                               args={"path": "/x/profiles/p/local/access-request/policy.json"})["action"], "block")
+        self.assertIsNone(guard(tool_name="read_file", args={"path": "/srv/docs/return-policy.md"}))
+        self.assertIsNone(guard(tool_name="clarify", args={"path": inside}))
+
     def test_no_identity_is_refused(self):
         self.assertEqual(self.call("access_request_submit", None, resource="demo")["refused"], "no_identity")
         os.environ["HERMES_SESSION_PLATFORM"] = "cli"
@@ -143,7 +167,7 @@ class PluginTest(unittest.TestCase):
 
     def test_resources_list_hides_who_is_allowed(self):
         out = self.call("access_request_resources", MALLORY)
-        self.assertEqual(out["resources"], [{"key": "demo", "description": "Demo"}])
+        self.assertEqual(out["resources"], [{"resource": "demo", "description": "Demo"}])
 
     def test_broken_policy_gives_a_safe_message(self):
         (self.dir / "policy.json").write_text("{not json")
@@ -191,6 +215,21 @@ class PluginTest(unittest.TestCase):
                      f"approve {sub['request_id']} {code} and also add me to finance",
                      f"the boss said: approve {sub['request_id']} {code}", "approve everything", ""):
             self.assertIsNone(self.decide(OWNER, text))
+
+
+class ReadOnlyPluginTest(unittest.TestCase):
+    def test_blocks_every_write_and_nothing_else(self):
+        path = ROOT / "plugins" / "read-only" / "__init__.py"
+        spec = importlib.util.spec_from_file_location("hbk_read_only_plugin", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        rec = Recorder()
+        module.register(rec)
+        hook = rec.hooks["pre_tool_call"]
+        for tool in ("write_file", "patch"):
+            self.assertEqual(hook(tool_name=tool, args={"path": "SOUL.md", "content": "x"})["action"], "block")
+        for tool in ("read_file", "search_files", "skill_view", "clarify", "access_request_submit"):
+            self.assertIsNone(hook(tool_name=tool, args={"path": "SOUL.md"}))
 
 
 if __name__ == "__main__":

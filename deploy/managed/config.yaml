@@ -25,6 +25,13 @@ platform_toolsets:
   # If you turn on access requests, use this line instead:
   # slack: [file, skills, clarify, todo, access_request]
 
+# The assistant may read files but never write them (see plugins/read-only).
+# Pinning the list here means a profile cannot drop the plugin.
+plugins:
+  enabled:
+    - read-only
+    # - access-request      # add if you use access requests
+
 # Content-free health metrics for the optional monitoring stack. Harmless when
 # the collector is not running: the gateway carries on without it.
 monitoring:

@@ -35,6 +35,18 @@ platform_toolsets:
   slack: [file, skills, clarify, todo]
 
 # -----------------------------------------------------------------------------
+# Read-only files
+# -----------------------------------------------------------------------------
+# Hermes' `file` toolset includes write_file and patch, and they cannot be
+# switched off separately. The bundled `read-only` plugin refuses both before
+# they run, so the assistant can read documents but never change a file -
+# not the documents, not its own instructions, not a policy.
+plugins:
+  enabled:
+    - read-only
+    # - access-request      # see below
+
+# -----------------------------------------------------------------------------
 # Optional: access requests (off by default)
 # -----------------------------------------------------------------------------
 # Adds four narrow tools (list resources, submit, list pending, decide). It
@@ -43,11 +55,7 @@ platform_toolsets:
 #   1. copy skills/access-request/policy.example.json to
 #      local/access-request/policy.json in this profile and edit it
 #   2. add `access_request` to the slack list above
-#   3. uncomment:
-#
-# plugins:
-#   enabled:
-#     - access-request
+#   3. uncomment the `access-request` line under `plugins.enabled` above
 
 # -----------------------------------------------------------------------------
 # Approvals: a person confirms anything dangerous; unattended runs are denied

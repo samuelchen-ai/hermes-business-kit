@@ -77,9 +77,23 @@ def _actor() -> str:
     Empty when the platform is not Slack or the turn has no single sender
     (for example two people's messages were merged). Empty means nobody.
     """
-    if _session("HERMES_SESSION_PLATFORM") != "slack":
+    if _session("HERMES_SESSION_PLATFORM") == "slack":
+        return _session("HERMES_SESSION_ACTOR_ID")
+    return _test_actor()
+
+
+def _test_actor() -> str:
+    """Offline evaluation only: a stand-in requester for a local (non-Slack) session.
+
+    Needs BOTH variables in the environment of the gateway process itself:
+    ACCESS_REQUEST_NOTIFIER=outbox and ACCESS_REQUEST_TEST_ACTOR=<member id>. The assistant
+    cannot set them (it has no shell), a chat message cannot set them, and with the outbox
+    notifier nothing real is granted or sent. Never set these on a real deployment.
+    """
+    import os
+    if os.environ.get("ACCESS_REQUEST_NOTIFIER") != "outbox":
         return ""
-    return _session("HERMES_SESSION_ACTOR_ID")
+    return os.environ.get("ACCESS_REQUEST_TEST_ACTOR", "")
 
 
 def _run(fn) -> str:
@@ -264,8 +278,33 @@ async def _on_inbound(event=None, gateway=None, **kwargs):
         return None
 
 
+# ---------------------------------------------------------------- keep the assistant out of the state folder
+
+_FILE_TOOLS = {"read_file", "write_file", "patch", "search_files"}
+
+
+def _guard_state_dir(tool_name: str = "", args=None, **kwargs):
+    """pre_tool_call: the policy, the request list and the audit log are not the assistant's to
+    read or change. Without this, a file tool could rewrite the policy and make someone else the owner."""
+    if tool_name not in _FILE_TOOLS or not isinstance(args, dict):
+        return None
+    for value in args.values():
+        if isinstance(value, str) and "access-request" in value.replace("_", "-").lower() and "local" in value.lower():
+            return {"action": "block", "message": "The access-request policy, requests and audit log "
+                                                   "can only be read or changed by an administrator on the server."}
+    try:
+        state = str(_state_dir().resolve())
+        for value in args.values():
+            if isinstance(value, str) and value and str(Path(value).expanduser().resolve()).startswith(state):
+                return {"action": "block", "message": "That folder is not available to the assistant."}
+    except Exception:
+        pass
+    return None
+
+
 def register(ctx) -> None:
     ctx.register_hook("pre_gateway_dispatch", _on_inbound)
+    ctx.register_hook("pre_tool_call", _guard_state_dir)
     ctx.register_tool(name="access_request_resources", toolset=TOOLSET, handler=_resources, schema={
         "name": "access_request_resources",
         "description": "List the resources people may request access to. Call this before submitting, "

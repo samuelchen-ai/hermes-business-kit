@@ -1,0 +1,5 @@
+name: read-only
+version: "0.1.0"
+description: Blocks the write_file and patch tools - the assistant can read documents but never change files
+provides_hooks:
+  - pre_tool_call

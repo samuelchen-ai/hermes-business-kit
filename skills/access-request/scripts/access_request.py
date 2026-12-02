@@ -397,7 +397,7 @@ def list_requests(directory: Path, status: Optional[str] = "pending") -> dict[st
 def list_resources(directory: Path) -> dict[str, Any]:
     policy = load_policy(directory)
     return {"ok": True, "resources": [
-        {"key": key, "description": res.get("description", "")}
+        {"resource": key, "description": res.get("description", "")}
         for key, res in sorted(policy["resources"].items())]}
 
 

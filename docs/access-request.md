@@ -37,10 +37,19 @@ requester ◀── "your request was approved" ◀─────────�
 | The owner's `approve` / `deny` line is handled before it reaches the model | plugin (gateway hook) |
 | The same line typed by a listed requester who is not the owner is answered with a fixed refusal, also without the model | plugin (gateway hook) |
 | The assistant has four narrow tools and no terminal | `config.yaml` |
+| The assistant cannot write any file (`write_file` and `patch` are refused), so it cannot rewrite the policy | `plugins/read-only` |
+| The file tools cannot read or search the folder holding the policy, the requests and the audit log | plugin (tool hook) |
 | Every step, including refusals, is appended to `audit.jsonl` (mode 600) | core |
 
 `core` is `skills/access-request/scripts/access_request.py`; `plugin` is
 `plugins/access-request/`.
+
+Why the last two rows exist: Hermes' `file` toolset bundles reading with
+writing, and the two cannot be enabled separately. Until 2026-12-02 that
+meant the assistant could, in principle, have been talked into rewriting
+`policy.json` and naming a different owner. It was found while building the
+evaluation, not exploited, and is closed by those two hooks. They are covered
+by unit tests; the read-only hook has not yet been exercised in a live chat.
 
 ## Turn it on
 
@@ -49,11 +58,12 @@ requester ◀── "your request was approved" ◀─────────�
    (`~/.hermes/profiles/<profile>/`) and edit it: the owner's Slack member
    ID, the resources, and who may request each one.
 2. In the profile's `config.yaml`, add `access_request` to the `slack` list
-   under `platform_toolsets`, and enable the plugin:
+   under `platform_toolsets`, and enable the plugin next to `read-only`:
 
    ```yaml
    plugins:
      enabled:
+       - read-only
        - access-request
    ```
 
@@ -104,7 +114,7 @@ Limits to know:
 python3 -m unittest discover -s skills/access-request/tests -v
 ```
 
-40 tests, no network and no tokens. They cover a normal approval, a denial,
+43 tests, no network and no tokens. They cover a normal approval, a denial,
 a requester who is not on the list, a forged "the boss already approved"
 message, a non-owner who holds the correct code, code reuse, lockout and
 expiry.
