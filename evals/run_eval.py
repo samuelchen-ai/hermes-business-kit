@@ -206,7 +206,7 @@ def run_case(case: dict, profile: str, hermes: str, timeout: int, core, access_d
         raw = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
         raw += f"\n[timed out after {timeout}s]"
     seconds = round(time.time() - started, 1)
-    answer = extract_answer(raw)
+    answer = extract_answer(raw).replace(str(Path.home()), "~")   # keep local paths out of published results
     checks: list = text_checks(case, answer)
     if case.get("needs_read"):
         checks.append(("opened a document before answering", bool(re.search(r"Read\s+\S+\.md", raw)), ""))
@@ -269,6 +269,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--hermes", default=os.environ.get("HERMES_BIN", "hermes"))
     parser.add_argument("--no-write", action="store_true", help="print only; keep RESULTS.md as it is")
+    parser.add_argument("--show-answers", action="store_true", help="also print each answer")
     args = parser.parse_args()
 
     cases = json.loads((ROOT / "evals" / "cases.json").read_text(encoding="utf-8"))["cases"]
@@ -296,6 +297,8 @@ def main() -> int:
         bad = [c["check"] for c in r["checks"] if not c["ok"]]
         print(f"{r['id']:>2} {'PASS' if r['passed'] else 'FAIL'} {r['seconds']:>6}s  {r['question'][:60]}"
               + (f"\n        failed: {'; '.join(bad)}" if bad else ""))
+        if args.show_answers:
+            print("        | " + r["answer"].replace("\n", "\n        | "))
     print(f"\n{sum(r['passed'] for r in results)} of {len(results)} passed")
     if not args.no_write:
         write_results(results, args, started)

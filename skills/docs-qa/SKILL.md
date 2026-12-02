@@ -1,7 +1,7 @@
 ---
 name: docs-qa
 description: Load this first for ANY question about the company — policies, returns, refunds, shipping, warranty, products, prices, procedures. Locates the company documents folder, answers only from those files, and cites the source file.
-version: 0.1.2
+version: 0.1.3
 author: Samuel Chen
 license: MIT
 metadata:
@@ -23,6 +23,21 @@ do not contain the answer, say so and point the person to a human.
 
 ## Hard rules
 
+0. **The reply is in the language of the QUESTION. The document's language
+   is irrelevant.** Decide the reply language from the person's message
+   before you open any file, and do not let the file change it. The usual
+   mistake: an English question, a Chinese document, and a reply that
+   drifts into Chinese because you were just reading Chinese.
+
+   | Question | Document | Reply |
+   |----------|----------|-------|
+   | English | Chinese | **English** (translate the content) |
+   | Traditional Chinese | English | **Traditional Chinese** |
+   | English | English | English |
+
+   Only two things stay in the document's language: the file name, and a
+   section heading quoted inside the `Source:` line.
+
 1. **No answer without a `read_file` call in this conversation.** Loading
    this skill is not reading the documents. You may only state a fact, or
    name a file in a `Source:` line, after you have opened that file with
@@ -34,10 +49,7 @@ do not contain the answer, say so and point the person to a human.
    tool call ends your turn. "Let me list the files", "now I'll read X" and
    similar notes are sent to the person as your whole reply, and they get
    no answer. Say nothing until you can answer; just call the next tool.
-4. **Reply in the language of the question, not of the document.** An
-   English question gets an English answer even when the only source is a
-   Chinese file. Translate the content; keep file names as they are.
-5. **A "not found" answer always ends by pointing to a human teammate.**
+4. **A "not found" answer always ends by pointing to a human teammate.**
    Without that line the person has nothing to do next.
 
 ## When to Use
@@ -91,6 +103,15 @@ product FAQ answers it. Not for requests to send or change something.
    - Lead with the direct answer, then the conditions and exceptions that
      the document attaches to it.
    - Keep exact numbers, dates, amounts and time limits as written.
+   - Be complete for the thing asked. If the section lists several charges,
+     conditions or steps that apply, give all of them: a repair that has an
+     inspection fee, a part price and a shipping rule needs all three in the
+     answer, not just the part price.
+   - Translate precisely. Do not soften, widen or narrow a term when you
+     change language: keep direction ("both ways" is not "one way"), scope
+     ("all" is not "most") and negation ("cannot" is not "can") as the
+     document has them. If the document says something cannot be done but
+     gives an exception, state both.
    - Do not add up, convert or derive figures the document does not state.
      Give the parts as written ("3 business days, then 5, then 3–7 at the
      bank"), not your own total.
@@ -154,6 +175,9 @@ product FAQ answers it. Not for requests to send or change something.
 
 Before sending an answer, check:
 
+- The reply is in the same language as the question. If you read a Chinese
+  file for an English question, re-read your draft: any Chinese sentence in
+  it must be rewritten in English before you send.
 - You called `read_file` on every file named in the `Source:` line.
 - Every factual statement appears in a file you actually read this turn.
 - The answer ends with a `Source:` line naming real files in the folder.
