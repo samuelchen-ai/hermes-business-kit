@@ -45,6 +45,23 @@ plugins:
   enabled:
     - read-only
     # - access-request      # see below
+    # - finish-answer       # see below
+
+# -----------------------------------------------------------------------------
+# Optional: catch a reply that stops at "Let me check the files..."
+# -----------------------------------------------------------------------------
+# Some models now and then end a turn by announcing a step and not taking it.
+# The bundled `finish-answer` plugin spots that, shows a short "one moment"
+# line and queues a follow-up turn so the person still gets an answer.
+# It needs permission to queue a turn in its own conversations, which Hermes
+# does not grant by default. To turn it on, uncomment the line above and add:
+#
+#   plugins:
+#     entries:
+#       finish-answer:
+#         allow_gateway_injection: true
+#
+# Unit-tested; not yet verified in a live chat.
 
 # -----------------------------------------------------------------------------
 # Optional: access requests (off by default)

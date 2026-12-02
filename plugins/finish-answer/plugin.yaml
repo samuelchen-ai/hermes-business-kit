@@ -1,0 +1,5 @@
+name: finish-answer
+version: "0.1.0"
+description: Catches a reply that only announces a next step ("Let me list the files...") and makes the assistant carry on
+provides_hooks:
+  - transform_llm_output
