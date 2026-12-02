@@ -6,3 +6,5 @@ provides_tools:
   - access_request_submit
   - access_request_pending
   - access_request_decide
+provides_hooks:
+  - pre_gateway_dispatch

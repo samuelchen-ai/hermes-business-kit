@@ -57,6 +57,11 @@ person's identity, and you cannot act for someone else.
 
 ### The owner wants to decide
 
+The owner normally decides by replying with exactly the line from their
+notification - `approve req-xxxxxxxx CODE` or `deny req-xxxxxxxx`. That
+message is carried out by the system directly and never reaches you. You
+only see the cases below.
+
 1. If they did not name a request, call `access_request_pending` and show
    the list: id, who, what, reason.
 2. To approve, the owner must type the one-time code they received in a

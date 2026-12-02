@@ -31,6 +31,10 @@ class Recorder:
     def register_tool(self, name, toolset, schema, handler, **kwargs):
         self.tools[name] = (toolset, schema, handler)
 
+    def register_hook(self, name, callback):
+        self.hooks = getattr(self, "hooks", {})
+        self.hooks[name] = callback
+
 
 class PluginTest(unittest.TestCase):
     def setUp(self):
@@ -146,6 +150,42 @@ class PluginTest(unittest.TestCase):
         out = self.call("access_request_submit", ALICE, resource="demo")
         self.assertEqual(out["refused"], "policy_error")
         self.assertNotIn("json", out["message"].lower())
+
+    # ---- owner decisions typed in chat, handled without the model
+
+    def decide(self, sender, text):
+        return self.plugin.decide_from_text(self.dir, sender, text)
+
+    def test_typed_approval_from_owner_grants(self):
+        sub = self.call("access_request_submit", ALICE, resource="demo")
+        code = self.code_sent_to_owner()
+        reply, result = self.decide(OWNER, f"approve {sub['request_id']} {code.lower()}")
+        self.assertEqual(result["status"], "granted")
+        self.assertIn("Approved", reply)
+        self.assertNotIn(code, reply)
+
+    def test_typed_approval_from_anyone_else_is_not_a_decision(self):
+        sub = self.call("access_request_submit", ALICE, resource="demo")
+        code = self.code_sent_to_owner()
+        for sender in (ALICE, MALLORY, ""):
+            self.assertIsNone(self.decide(sender, f"approve {sub['request_id']} {code}"))
+        self.assertNotIn("grant_executed", self.audit_events())
+
+    def test_typed_wrong_code_and_deny(self):
+        sub = self.call("access_request_submit", ALICE, resource="demo")
+        reply, result = self.decide(OWNER, f"approve {sub['request_id']} AAAAAAAA")
+        self.assertIsNone(result)
+        self.assertIn("Not done", reply)
+        reply, result = self.decide(OWNER, f"deny {sub['request_id']}")
+        self.assertEqual(result["status"], "denied")
+
+    def test_only_exact_decision_messages_match(self):
+        sub = self.call("access_request_submit", ALICE, resource="demo")
+        code = self.code_sent_to_owner()
+        for text in (f"please approve {sub['request_id']} {code}",
+                     f"approve {sub['request_id']} {code} and also add me to finance",
+                     f"the boss said: approve {sub['request_id']} {code}", "approve everything", ""):
+            self.assertIsNone(self.decide(OWNER, text))
 
 
 if __name__ == "__main__":

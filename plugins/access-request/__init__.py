@@ -11,14 +11,19 @@ API access of its own. Every rule is enforced here or in
 * Approving needs BOTH the owner's platform identity AND the one-time code
   that was sent to the owner directly. The assistant never sees that code
   unless the owner types it.
+* The owner's "approve req-... CODE" / "deny req-..." message is handled
+  here, at the gateway, before it reaches the model. The model is not in the
+  approval path at all, so it cannot refuse, reinterpret or be talked into it.
 * Every step is written to the audit log.
 """
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import json
 import logging
+import re
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -163,7 +168,88 @@ def _decide(args: dict, **kwargs) -> str:
     return _run(run)
 
 
+# ---------------------------------------------------------------- owner decisions without the model
+
+DECISION_RE = re.compile(r"^\s*(approve|deny)\s+(req-[0-9a-f]{8})(?:\s+([A-Za-z0-9]{8}))?\s*$", re.IGNORECASE)
+
+
+def _profile_state_dir(profile: str) -> Path:
+    """State folder of the profile the message was routed to (not the gateway's launch profile)."""
+    core = _core()
+    import os
+    if os.environ.get("ACCESS_REQUEST_DIR"):
+        return core.base_dir()
+    try:
+        from hermes_constants import get_default_hermes_root
+        root = Path(get_default_hermes_root())
+        home = root if not profile or profile == "default" else root / "profiles" / profile
+        return home / "local" / "access-request"
+    except Exception:
+        return core.base_dir()
+
+
+def decide_from_text(directory: Path, sender: str, text: str):
+    """Apply an owner's typed decision. Returns None when the message is not one
+    (wrong shape, or not from the owner), else ``(reply_text, result_or_None)``."""
+    match = DECISION_RE.match(text or "")
+    if not match:
+        return None
+    core = _core()
+    try:
+        owner = core.load_policy(directory)["owner"]["slack_user_id"]
+    except Exception:
+        return None                      # not set up for this profile: leave the message alone
+    if not sender or sender != owner:
+        return None                      # normal handling; the tools refuse non-owners
+    decision, request_id, code = match.group(1).lower(), match.group(2).lower(), (match.group(3) or "").upper()
+    try:
+        if decision == "approve":
+            result = core.approve(directory, request_id, code)
+            return (f"Approved and done: {result['request_id']} - {result['resource']} for "
+                    f"<@{result['requester']}>. ({result['result']})", result)
+        result = core.deny(directory, request_id)
+        return f"Declined: {result['request_id']} - {result['resource']} for <@{result['requester']}>.", result
+    except core.Refused as exc:
+        return f"Not done: {exc}", None
+    except Exception:
+        logger.exception("access-request decision failed")
+        return "Not done: something went wrong. Nothing was granted.", None
+
+
+async def _on_inbound(event=None, gateway=None, **kwargs):
+    """pre_gateway_dispatch: act on the owner's decision message, then drop it."""
+    try:
+        source = getattr(event, "source", None)
+        platform = getattr(getattr(source, "platform", None), "value", "")
+        text = getattr(event, "text", "") or ""
+        if platform != "slack" or not DECISION_RE.match(text):
+            return None
+        directory = _profile_state_dir(getattr(source, "profile", None) or "")
+        outcome = await asyncio.to_thread(decide_from_text, directory, str(source.user_id or ""), text)
+        if outcome is None:
+            return None
+        reply, result = outcome
+        core = _core()
+        adapter = gateway._adapter_for_source(source)
+        await adapter.send(source.chat_id, reply)
+        if result is not None and result["requester"] != str(source.user_id):
+            verdict = "approved and done" if result["status"] == "granted" else "declined"
+            try:
+                await adapter.send(result["requester"], f"Your access request {result['request_id']} for "
+                                                         f"{result['resource']} was {verdict}.")
+                core.audit(directory, "requester_notified", request_id=result["request_id"],
+                           status=result["status"])
+            except Exception as exc:
+                core.audit(directory, "requester_notify_failed", request_id=result["request_id"],
+                           error=str(exc)[:200])
+        return {"action": "skip", "reason": "access-request owner decision"}
+    except Exception:
+        logger.exception("access-request inbound hook failed")
+        return None
+
+
 def register(ctx) -> None:
+    ctx.register_hook("pre_gateway_dispatch", _on_inbound)
     ctx.register_tool(name="access_request_resources", toolset=TOOLSET, handler=_resources, schema={
         "name": "access_request_resources",
         "description": "List the resources people may request access to. Call this before submitting, "
