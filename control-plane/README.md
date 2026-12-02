@@ -105,11 +105,12 @@ HBK_DEPARTMENT_KEY=<the key generated for this department>
 
 Then `hermes -p <profile> gateway restart`.
 
-With the Docker deployment in [`../deploy`](../deploy), run the proxy as
-another container on the `internal` network, use
-`http://control-plane:8787/v1` as the address, add `control-plane` to
-`NO_PROXY`, and give the proxy (not Hermes) the route to the egress proxy.
-That wiring is not included yet.
+With the Docker deployment in [`../deploy`](../deploy), the proxy is an
+optional Compose profile: see
+[step 13 of the deployment guide](../deploy/README.md#13-control-plane-optional).
+There it runs on the internal network, reaches the provider only through
+the egress allowlist, and Hermes addresses it as
+`http://control-plane:8787/v1`.
 
 ## What was tested for real
 

@@ -9,3 +9,9 @@ scrape_configs:
   - job_name: hermes
     static_configs:
       - targets: ["otel-collector:8889"]
+
+  # Only present when the stack is started with --profile control-plane.
+  # Without it this target simply shows as down.
+  - job_name: control-plane
+    static_configs:
+      - targets: ["control-plane:8787"]

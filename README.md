@@ -61,7 +61,7 @@ config change. Go standard library only; one static binary.
 - [x] Prometheus metrics and a [Grafana dashboard](control-plane/grafana-dashboard.json) — metrics are tested; the dashboard has not been loaded into Grafana yet
 - [x] Run against a real model provider and a real Hermes profile — [16 calls on one machine](control-plane/README.md#what-was-tested-for-real), plus 22 automated tests against a fake provider (race detector on, about 85% coverage). Not yet tested under concurrent load or for more than a few minutes
 - [ ] Docker image — `Dockerfile` written, not built
-- [ ] Wired into the [`deploy/`](deploy) Compose stack
+- [ ] Wired into the [`deploy/`](deploy) Compose stack — [written](deploy/README.md#13-control-plane-optional) as an optional profile on the internal network behind the egress allowlist; syntax-checked only, not yet built or started
 
 ## Built with
 

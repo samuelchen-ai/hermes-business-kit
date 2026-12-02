@@ -27,6 +27,7 @@ allowlist.
 | No inbound ports | Slack uses Socket Mode, an outbound connection. Nothing is published for Hermes | `docker-compose.yml` |
 | Pinned policy | Approval rules, secret redaction and the tool list are fixed by the administrator and mounted read-only | `managed/config.yaml` |
 | One assistant per department | Separate profile, Slack app, documents, people and logs for each | `add-department.sh` |
+| Budgets, redaction, audit (optional) | A proxy in front of the model provider; departments never hold the provider key | [Control plane](#13-control-plane-optional) |
 | Secrets | A `.env` readable only by the service user, or Bitwarden Secrets Manager | [Secrets](#7-secrets) |
 | Monitoring (optional) | Up/down, platform health and memory pressure in Grafana | `monitoring/` |
 
@@ -333,6 +334,90 @@ docker compose start hermes
 ```
 
 The archive contains your secrets. Store it encrypted.
+
+## 13. Control plane (optional)
+
+The [control plane](../control-plane) is a small proxy between Hermes and
+the model provider. It gives each department its own key and monthly budget,
+masks emails and credentials before a prompt leaves, and writes an audit
+line per model call. With it, the Hermes profiles no longer hold the real
+provider key at all.
+
+> **Not yet run in this stack.** The proxy itself has been run against a real
+> provider and a real Hermes profile on one machine (see its README). This
+> Compose wiring has only been syntax-checked: the image has not been built
+> and the container has not been started here.
+
+1. Create the configuration and the keys:
+
+   ```bash
+   cp control-plane/config.example.json control-plane/config.json
+   cp control-plane/control-plane.env.example secrets/control-plane.env
+   chmod 600 secrets/control-plane.env
+   openssl rand -hex 24      # run once per department, paste into the env file
+   nano secrets/control-plane.env
+   nano control-plane/config.json
+   ```
+
+   In `config.json` set the provider's `base_url`, the departments and
+   budgets, the price of each model you use, and your own domain under
+   `redaction.email_allow_domains` so the assistant can still quote your
+   support address. The variable names in the env file must match
+   `api_key_env` and `key_env` in the config.
+
+2. Build and start it:
+
+   ```bash
+   docker compose --profile control-plane up -d --build
+   docker compose logs --tail 5 control-plane
+   ```
+
+   The build runs the proxy's tests first and fails if they fail.
+
+3. Point each profile at it. In `data/profiles/<name>/config.yaml`:
+
+   ```yaml
+   providers:
+     control-plane:
+       api: http://control-plane:8787/v1
+       key_env: HBK_DEPARTMENT_KEY
+       default_model: <provider/model>
+
+   model:
+     provider: control-plane
+     default: <provider/model>
+   ```
+
+   In `data/profiles/<name>/.env`, add that department's key and **delete
+   the real provider key**:
+
+   ```
+   HBK_DEPARTMENT_KEY=<the key generated for this department>
+   ```
+
+   Then `docker compose exec hermes hermes -p <name> gateway restart`.
+
+4. Check it:
+
+   ```bash
+   docker compose exec hermes curl -s --noproxy "*" http://control-plane:8787/healthz
+   docker compose exec hermes curl -s --noproxy "*" http://control-plane:8787/metrics | grep hbk_month
+   docker run --rm -v hermes-business-kit_control-plane-data:/data alpine tail -3 /data/audit.jsonl
+   ```
+
+How it fits the isolation: the control plane sits on the internal network
+like Hermes, with no direct route out. It reaches the provider through the
+same egress proxy and allowlist, and it publishes no port. Hermes reaches it
+by name; nothing outside the Docker network can. Its `/metrics` endpoint has
+no authentication, which is acceptable only because of that.
+
+With the monitoring profile also on, Prometheus scrapes it and Grafana gets a
+second dashboard, "Hermes control plane: spend, budgets and redaction".
+
+To change a budget, edit `control-plane/config.json` and run
+`docker compose --profile control-plane restart control-plane`. Month-to-date
+spend lives in the `control-plane-data` volume and survives restarts and
+image rebuilds; `docker compose down -v` deletes it.
 
 ## Memory budget
 

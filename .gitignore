@@ -60,3 +60,6 @@ __pycache__/
 # --- Deployment: server-side state and secrets ---
 deploy/data/
 deploy/secrets/
+
+# --- Deployment: the real control-plane config (the example is tracked) ---
+deploy/control-plane/config.json

@@ -13,8 +13,9 @@
 #   * /etc/hermes is mounted read-only: the administrator's pinned settings
 #     (Managed Scope) cannot be changed from inside the container.
 #
-# Monitoring (OpenTelemetry Collector + Prometheus + Grafana) is optional:
-#   docker compose --profile monitoring up -d
+# Optional parts, each switched on with a profile:
+#   docker compose --profile monitoring up -d       # Collector + Prometheus + Grafana
+#   docker compose --profile control-plane up -d    # per-department budgets, redaction, audit
 
 name: hermes-business-kit
 
@@ -45,7 +46,7 @@ services:
       - HERMES_GID=${HERMES_GID:-10000}
       - HTTP_PROXY=http://egress-proxy:3128
       - HTTPS_PROXY=http://egress-proxy:3128
-      - NO_PROXY=localhost,127.0.0.1,egress-proxy,otel-collector
+      - NO_PROXY=localhost,127.0.0.1,egress-proxy,otel-collector,control-plane
     mem_limit: ${HERMES_MEM_LIMIT:-1200m}
     cpus: ${HERMES_CPUS:-1.5}
     logging:
@@ -62,6 +63,33 @@ services:
     volumes:
       - ./config/squid-allowlist.conf:/etc/squid/conf.d/allowlist.conf:ro
     mem_limit: 192m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ---------------------------------------------------------------- optional control plane
+  # Sits between Hermes and the model provider. Hermes profiles get a
+  # department key; only this container holds the real provider key.
+  control-plane:
+    profiles: ["control-plane"]
+    build: ../control-plane
+    image: hbk-control-plane
+    container_name: hermes-control-plane
+    restart: unless-stopped
+    networks:
+      - internal              # reachable by Hermes, and reaches the provider only via the egress proxy
+    depends_on:
+      - egress-proxy
+    environment:
+      - HTTP_PROXY=http://egress-proxy:3128
+      - HTTPS_PROXY=http://egress-proxy:3128
+      - NO_PROXY=localhost,127.0.0.1
+    env_file:
+      - ./secrets/control-plane.env        # provider key + one key per department
+    volumes:
+      - ./control-plane/config.json:/config/config.json:ro
+      - control-plane-data:/data           # audit log and month-to-date spend
+    mem_limit: 64m
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
@@ -117,6 +145,7 @@ services:
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../control-plane/grafana-dashboard.json:/var/lib/grafana/dashboards/hbk-control-plane.json:ro
       - grafana-data:/var/lib/grafana
     mem_limit: 256m
 
@@ -125,5 +154,6 @@ secrets:
     file: ./secrets/grafana_admin_password.txt
 
 volumes:
+  control-plane-data:
   prometheus-data:
   grafana-data:
