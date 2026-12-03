@@ -61,7 +61,7 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 | 評測 | `evals/` | 30 題、固定規則評分、兩輪結果公開 |
 | 控制面 | `control-plane/`（Go） | 22 個測試；本機接過真實供應商和 Hermes；Compose 裡用假金鑰驗證過接線 |
 | 發佈 | `docs/releases/v0.2.0.md`、`distribution.yaml`（0.2.0） | GitHub release v0.2.0 已發佈（tag 在 `1507738`）；`v0.1.0` 從未發佈 |
-| 示範影片 | `docs/demo/`、`docs/demo-video.md` | 90 秒無聲字幕版已完成並 push（真實 Slack 截圖合成）；旁白版腳本寫好，還沒錄 |
+| 示範影片 | `docs/demo/`、`docs/demo-video.md` | 90 秒無聲字幕版已完成並 push（真實 Slack 截圖合成），已嵌在 README 開頭，未登入也能播放（已驗證）；旁白版腳本寫好，還沒錄 |
 
 ### Samuel 的決定
 
@@ -96,6 +96,7 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 - **zsh 不會把變數拆成多個參數**（`$CMD args` 會失敗），要用函式或小腳本；SSH 的 `ControlPath` 不能放在很長的暫存路徑下。
 - **`gh` 在這台機器上登入的是另一個帳號，對這個倉庫只有讀取權限。** 建 release 這類操作要在已登入 Samuel 帳號的瀏覽器裡做；`git push` 走 SSH 別名，不受影響。
 - **內建瀏覽器的截圖大約只有 750–800 px 寬**，放大後文字會糊，改 viewport 或 CSS zoom 都救不了；要清晰的畫面只能實際錄影。Homebrew 的 ffmpeg 沒有 `drawtext`，字幕畫面是用 Swift 畫的（`docs/demo/source/`）。
+- **README 要內嵌影片，只能用 GitHub 附件網址**（`https://github.com/user-attachments/assets/...`，單獨一行）。倉庫裡的 mp4 不會內嵌。重做影片後要在已登入的瀏覽器裡把新檔拖進任一個 issue 編輯框取得新網址（不用送出 issue），再換掉 README 裡那一行。未登入直接抓這個網址會回 404，這是正常的，要看的是頁面上的播放器。
 - **填密鑰的指令容易按錯。** 一次只給一條、用 `"$(pbpaste)"` 讀剪貼簿（不要給帶佔位字的指令），填完後檢查值的開頭和長度（不要印出內容）。
 
 ## 各會話的原始目標與現況
