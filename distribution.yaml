@@ -1,5 +1,5 @@
 name: hermes-business-kit
-version: 0.1.0
+version: 0.2.0
 description: "A business assistant for teams: answers from your own docs with sources, and asks for approval before taking actions."
 author: "Samuel Chen"
 license: "MIT"

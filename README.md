@@ -2,7 +2,7 @@
 
 **Self-hosted, enterprise-ready [Hermes Agent](https://github.com/NousResearch/hermes-agent) — secure on your own infrastructure, answering from your docs, asking before it acts.**
 
-> 🚧 **Status: early development (v0.1).** This README describes what the kit is being built to do. The checklist below shows what actually works today.
+> 🚧 **Status: v0.2.0, early.** Everything in the checklist below exists in this repository; each line says how far it was actually tested, and with which model. [Release notes](docs/releases/v0.2.0.md).
 
 ---
 
@@ -26,7 +26,7 @@ A ready-to-install [Hermes profile distribution](https://hermes-agent.nousresear
 - 🌏 **Bilingual-ready** — ask in English, answer from Chinese documents (and vice versa).
 - 🔒 **Enterprise-grade self-hosting** — Docker deployment, network egress allowlist, secrets management, admin-locked settings (Managed Scope), one profile per department, health monitoring.
 
-## Install (once v0.1 is released)
+## Install
 
 ```bash
 hermes profile install github.com/samuelchen-ai/hermes-business-kit --alias
