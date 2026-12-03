@@ -61,6 +61,7 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 | 評測 | `evals/` | 30 題、固定規則評分、兩輪結果公開 |
 | 控制面 | `control-plane/`（Go） | 22 個測試；本機接過真實供應商和 Hermes；Compose 裡用假金鑰驗證過接線 |
 | 發佈 | `docs/releases/v0.2.0.md`、`distribution.yaml`（0.2.0） | GitHub release v0.2.0 已發佈（tag 在 `1507738`）；`v0.1.0` 從未發佈 |
+| 對外門面 | `README.md` 開頭；個人主頁倉庫 `samuelchen-ai/samuelchen-ai`（本機在 `~/code-repos/samuelchen-ai`） | README 影片下方有四行「In short」摘要；個人主頁的 Projects 那行已改成 v0.2.0 的現況（2026-12-03，皆已 push） |
 | 示範影片 | `docs/demo/`、`docs/demo-video.md` | 90 秒無聲字幕版已完成並 push（真實 Slack 截圖合成），已嵌在 README 開頭，未登入也能播放（已驗證）；旁白版腳本寫好，還沒錄 |
 
 ### Samuel 的決定
@@ -76,6 +77,7 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 - 已知的模型問題：英文問中文文件時把「來回運費」翻成「回程運費」；偶爾說完「我來列出檔案」就停。
 - 示範影片的旁白實錄版（照 `docs/demo-video.md`，1920×1080）。無聲版沒拍到申請人那一側的畫面，偽造「老闆說可以」也只用文字帶過。
 - README 的 Progress 還有三項沒打勾：`SOUL.md` 的「先批准再行動」規則、Slack 設定指南（頻道限制未驗證）、部署指南。
+- 個人主頁寫著「each user only sees what they're allowed to see」，kit 目前沒有按使用者區分的文件權限；要不要改寫由 Samuel 決定。
 - 🛑 Samuel 自己要做：重新產生 Slack 的三個 token（示範時經過剪貼簿）；測試完刪掉本機的 `hbk-eval` profile。
 
 ## 做過之後才知道的事（下次不要再踩）
@@ -97,6 +99,8 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 - **`gh` 在這台機器上登入的是另一個帳號，對這個倉庫只有讀取權限。** 建 release 這類操作要在已登入 Samuel 帳號的瀏覽器裡做；`git push` 走 SSH 別名，不受影響。
 - **內建瀏覽器的截圖大約只有 750–800 px 寬**，放大後文字會糊，改 viewport 或 CSS zoom 都救不了；要清晰的畫面只能實際錄影。Homebrew 的 ffmpeg 沒有 `drawtext`，字幕畫面是用 Swift 畫的（`docs/demo/source/`）。
 - **README 要內嵌影片，只能用 GitHub 附件網址**（`https://github.com/user-attachments/assets/...`，單獨一行）。倉庫裡的 mp4 不會內嵌。重做影片後要在已登入的瀏覽器裡把新檔拖進任一個 issue 編輯框取得新網址（不用送出 issue），再換掉 README 裡那一行。未登入直接抓這個網址會回 404，這是正常的，要看的是頁面上的播放器。
+- **摘要和主頁的數字要跟著 README 的 Progress 走。** 評測分數、記憶體、版本號變了，`README.md` 的「In short」和個人主頁的 Projects 那行要一起改；寫法要帶條件（單一模型、一次測試），控制面只遮 email 和金鑰格式，不要寫成「PII masking」。
+- **新 clone 的倉庫會用這台機器的預設身分 commit。** 先在該倉庫 `git config user.name` / `user.email` 設成和這個倉庫相同的值再提交。
 - **填密鑰的指令容易按錯。** 一次只給一條、用 `"$(pbpaste)"` 讀剪貼簿（不要給帶佔位字的指令），填完後檢查值的開頭和長度（不要印出內容）。
 
 ## 各會話的原始目標與現況
