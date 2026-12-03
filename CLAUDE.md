@@ -60,6 +60,8 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 | 部署 | `deploy/` | 在一台真實伺服器上跑過；不是乾淨的 2 GB 機器 |
 | 評測 | `evals/` | 30 題、固定規則評分、兩輪結果公開 |
 | 控制面 | `control-plane/`（Go） | 22 個測試；本機接過真實供應商和 Hermes；Compose 裡用假金鑰驗證過接線 |
+| 發佈 | `docs/releases/v0.2.0.md`、`distribution.yaml`（0.2.0） | GitHub release v0.2.0 已發佈（tag 在 `1507738`）；`v0.1.0` 從未發佈 |
+| 示範影片 | `docs/demo/`、`docs/demo-video.md` | 90 秒無聲字幕版已完成並 push（真實 Slack 截圖合成）；旁白版腳本寫好，還沒錄 |
 
 ### Samuel 的決定
 
@@ -72,7 +74,9 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 - 控制面的併發負載、長時間執行、費用對帳。
 - `read-only` 在真實對話中擋下寫檔；`finish-answer` 攔下自然發生的停頓。
 - 已知的模型問題：英文問中文文件時把「來回運費」翻成「回程運費」；偶爾說完「我來列出檔案」就停。
-- GitHub release 說明要重寫（`docs/releases/v0.1.0.md` 停在會話 A）；90 秒示範影片。
+- 示範影片的旁白實錄版（照 `docs/demo-video.md`，1920×1080）。無聲版沒拍到申請人那一側的畫面，偽造「老闆說可以」也只用文字帶過。
+- README 的 Progress 還有三項沒打勾：`SOUL.md` 的「先批准再行動」規則、Slack 設定指南（頻道限制未驗證）、部署指南。
+- 🛑 Samuel 自己要做：重新產生 Slack 的三個 token（示範時經過剪貼簿）；測試完刪掉本機的 `hbk-eval` profile。
 
 ## 做過之後才知道的事（下次不要再踩）
 
@@ -90,6 +94,8 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 - **遮蔽會連工具讀回來的文件一起遮**，控制面要把公司自己的網域放進 `redaction.email_allow_domains`。
 - **中國大陸的伺服器**連不到 Docker Hub、`gcr.io`、GitHub；映像檔要走鏡像站，kit 要從本機副本安裝。
 - **zsh 不會把變數拆成多個參數**（`$CMD args` 會失敗），要用函式或小腳本；SSH 的 `ControlPath` 不能放在很長的暫存路徑下。
+- **`gh` 在這台機器上登入的是另一個帳號，對這個倉庫只有讀取權限。** 建 release 這類操作要在已登入 Samuel 帳號的瀏覽器裡做；`git push` 走 SSH 別名，不受影響。
+- **內建瀏覽器的截圖大約只有 750–800 px 寬**，放大後文字會糊，改 viewport 或 CSS zoom 都救不了；要清晰的畫面只能實際錄影。Homebrew 的 ffmpeg 沒有 `drawtext`，字幕畫面是用 Swift 畫的（`docs/demo/source/`）。
 - **填密鑰的指令容易按錯。** 一次只給一條、用 `"$(pbpaste)"` 讀剪貼簿（不要給帶佔位字的指令），填完後檢查值的開頭和長度（不要印出內容）。
 
 ## 各會話的原始目標與現況
@@ -98,7 +104,7 @@ Samuel 會用「照 CLAUDE.md 開始會話 A／B／C／D」來啟動一個會話
 
 ### 會話 A：核心功能驗證與 v0.1 — 完成
 
-用真實模型確認助手能根據文件、附出處回答，並能從 GitHub 安裝。剩下：在 GitHub 上建立 release（說明要先重寫）。
+用真實模型確認助手能根據文件、附出處回答，並能從 GitHub 安裝。release 已用 v0.2.0 發佈，示範影片（無聲版）已完成。
 
 ### 會話 B：Slack 與權限申請演示 — Slack 完成，飛書擱置
 
