@@ -18,3 +18,18 @@ env_requires:
     description: "Comma-separated Slack member IDs (U...) allowed to talk to the assistant - needed only for the Slack gateway"
     required: false
     default: ""
+
+# What an install copies into the customer's profile. Without this list the
+# installer copies the whole repository, including the deployment files, the
+# evaluation, the Go source and working notes, none of which the assistant
+# needs and all of which its file tools could then read.
+distribution_owned:
+  - SOUL.md
+  - config.yaml
+  - distribution.yaml
+  - .no-bundled-skills
+  - LICENSE
+  - skills/docs-qa/
+  - skills/access-request/
+  - plugins/
+  - examples/sample-docs/
