@@ -8,6 +8,15 @@
 
 https://github.com/user-attachments/assets/43dece3d-5c78-4538-8cea-473a4e301663
 
+**In short**
+
+- **Answers from your documents, with the source file named** — 26 of 30 on a [published evaluation](evals/RESULTS.md), with one model (`qwen-plus`); failures included.
+- **Acts only after the owner approves** — [access requests](docs/access-request.md) run in a real Slack workspace; a forged "the boss already approved" and a non-owner's approval were refused.
+- **Runs on your own server** — Docker with no direct internet and an egress allowlist; about 460 MB of RAM in [one test run on one server](deploy/README.md#what-was-tested).
+- **Go control plane** — a budget per department, an audit log of every model call, emails and credentials masked before a prompt leaves; a 9.3 MB image.
+
+How far each part was tested is in [Progress](#progress).
+
 ---
 
 ## The problem
