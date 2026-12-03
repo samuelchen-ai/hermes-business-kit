@@ -15,6 +15,11 @@ It nudges at most once per conversation in any two-minute window, so it can
 never loop. If the follow-up cannot be queued, the original reply is left
 untouched.
 
+Checked on 2026-12-03 in a live Slack chat (Hermes v0.23.5, qwen-plus) with a
+stall that was asked for on purpose: the reply was replaced, Hermes admitted
+the queued turn, and the answer with its source arrived about nine seconds
+later. Not yet observed on a stall that happened by itself.
+
 Needs this in the profile's config.yaml, because queuing a turn is a
 permission Hermes does not grant by default:
 

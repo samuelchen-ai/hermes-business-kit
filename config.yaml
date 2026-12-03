@@ -61,7 +61,11 @@ plugins:
 #       finish-answer:
 #         allow_gateway_injection: true
 #
-# Unit-tested; not yet verified in a live chat.
+# Checked once in a live Slack chat with a planted stall: the holding line
+# appeared, the follow-up ran and the real answer arrived about 9 seconds
+# later. Three ordinary questions in the same chat were left alone. It has not
+# yet been seen catching a stall that happened on its own, which is why it is
+# still off by default.
 
 # -----------------------------------------------------------------------------
 # Optional: access requests (off by default)
