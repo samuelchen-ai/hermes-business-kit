@@ -4,6 +4,10 @@
 
 > 🚧 **Status: v0.2.0, early.** Everything in the checklist below exists in this repository; each line says how far it was actually tested, and with which model. [Release notes](docs/releases/v0.2.0.md).
 
+**Demo, 90 seconds, no sound** — real Slack screenshots with captions. [What is real in it, and what it leaves out](docs/demo/README.md).
+
+https://github.com/user-attachments/assets/43dece3d-5c78-4538-8cea-473a4e301663
+
 ---
 
 ## The problem
